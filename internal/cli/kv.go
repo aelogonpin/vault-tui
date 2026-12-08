@@ -12,10 +12,11 @@ import (
 	"time"
 
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 	"vault-tui/internal/vault"
 )
 
-const kvUsage = `Usage: vault-tui kv <command> [flags] <args>
+var kvUsage = i18n.N(`Usage: vault-tui kv <command> [flags] <args>
 
 Non-interactive versions of the TUI's secret operations on KV v2 engines.
 Paths are <mount>/<path>; a trailing "/" means a folder (e.g. acme/apps/).
@@ -45,7 +46,7 @@ Examples:
   vault-tui kv get acme/approle --field VAULT-ROLE-ID
   vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
   vault-tui kv mv acme/old-folder/ other-client/imported/
-`
+`)
 
 type kvOpts struct {
 	jsonOut bool
@@ -67,28 +68,28 @@ type kvCommand struct {
 func exactly(n int) func(int) bool { return func(k int) bool { return k == n } }
 
 var kvCommands = map[string]kvCommand{
-	"mounts": {help: "List the KV secret engines (v1 ones can't be used by this tool).", nargs: exactly(0), run: kvMounts},
-	"ls":     {help: "List a folder. Folders end in \"/\".", args: "<mount>[/<folder>]", nargs: exactly(1), run: kvList},
-	"get": {help: "Show a secret's key/value pairs.", args: "<path>", nargs: exactly(1), run: kvGet, flags: func(fs *flag.FlagSet, o *kvOpts) {
-		fs.IntVar(&o.version, "version", 0, "read this version instead of the latest")
-		fs.StringVar(&o.field, "field", "", "print only this key's value (raw, for scripts)")
+	"mounts": {help: i18n.N("List the KV secret engines (v1 ones can't be used by this tool)."), nargs: exactly(0), run: kvMounts},
+	"ls":     {help: i18n.N("List a folder. Folders end in \"/\"."), args: "<mount>[/<folder>]", nargs: exactly(1), run: kvList},
+	"get": {help: i18n.N("Show a secret's key/value pairs."), args: "<path>", nargs: exactly(1), run: kvGet, flags: func(fs *flag.FlagSet, o *kvOpts) {
+		fs.IntVar(&o.version, "version", 0, i18n.T("read this version instead of the latest"))
+		fs.StringVar(&o.field, "field", "", i18n.T("print only this key's value (raw, for scripts)"))
 	}},
-	"put": {help: "Write key=value pairs as a new version. k=@file reads the value from a file.", args: "<path> <key=value>...", nargs: func(n int) bool { return n >= 2 }, run: kvPut, flags: func(fs *flag.FlagSet, o *kvOpts) {
-		fs.BoolVar(&o.merge, "merge", false, "keep the secret's other existing keys (default: replace the whole key set, like the TUI editor)")
+	"put": {help: i18n.N("Write key=value pairs as a new version. k=@file reads the value from a file."), args: "<path> <key=value>...", nargs: func(n int) bool { return n >= 2 }, run: kvPut, flags: func(fs *flag.FlagSet, o *kvOpts) {
+		fs.BoolVar(&o.merge, "merge", false, i18n.T("keep the secret's other existing keys (default: replace the whole key set, like the TUI editor)"))
 	}},
-	"versions": {help: "Show the version history, newest first.", args: "<path>", nargs: exactly(1), run: kvVersions},
-	"mkdir":    {help: "Create an empty folder (KV has no real folders: this writes a .keep placeholder secret).", args: "<folder>", nargs: exactly(1), run: kvMkdir},
-	"rename":   {help: "Rename a secret (or a folder, if <path> ends in \"/\"). Only the last segment changes.\nThis is copy + delete: the version history is not carried over.", args: "<path> <new-name>", nargs: exactly(2), run: kvRename, flags: forceFlag},
-	"cp":       {help: "Copy a secret (or a whole folder, if <src> ends in \"/\") into <dst-folder>, keeping its name. Works across mounts.", args: "<src> <dst-folder>", nargs: exactly(2), run: kvCopyMove("copy"), flags: forceFlag},
-	"mv":       {help: "Move a secret (or a whole folder, if <src> ends in \"/\") into <dst-folder>, keeping its name. Works across mounts.\nSources are removed only after every copy succeeded. The version history is not carried over.", args: "<src> <dst-folder>", nargs: exactly(2), run: kvCopyMove("move"), flags: forceFlag},
-	"delete":   {help: "Soft-delete the latest version (recoverable with Vault's undelete).", args: "<path>", nargs: exactly(1), run: kvDelete},
-	"destroy": {help: "PERMANENTLY remove a secret and all of its versions. Requires --yes.", args: "<path>", nargs: exactly(1), run: kvDestroy, flags: func(fs *flag.FlagSet, o *kvOpts) {
-		fs.BoolVar(&o.yes, "yes", false, "confirm the permanent destroy")
+	"versions": {help: i18n.N("Show the version history, newest first."), args: "<path>", nargs: exactly(1), run: kvVersions},
+	"mkdir":    {help: i18n.N("Create an empty folder (KV has no real folders: this writes a .keep placeholder secret)."), args: "<folder>", nargs: exactly(1), run: kvMkdir},
+	"rename":   {help: i18n.N("Rename a secret (or a folder, if <path> ends in \"/\"). Only the last segment changes.\nThis is copy + delete: the version history is not carried over."), args: "<path> <new-name>", nargs: exactly(2), run: kvRename, flags: forceFlag},
+	"cp":       {help: i18n.N("Copy a secret (or a whole folder, if <src> ends in \"/\") into <dst-folder>, keeping its name. Works across mounts."), args: "<src> <dst-folder>", nargs: exactly(2), run: kvCopyMove("copy"), flags: forceFlag},
+	"mv":       {help: i18n.N("Move a secret (or a whole folder, if <src> ends in \"/\") into <dst-folder>, keeping its name. Works across mounts.\nSources are removed only after every copy succeeded. The version history is not carried over."), args: "<src> <dst-folder>", nargs: exactly(2), run: kvCopyMove("move"), flags: forceFlag},
+	"delete":   {help: i18n.N("Soft-delete the latest version (recoverable with Vault's undelete)."), args: "<path>", nargs: exactly(1), run: kvDelete},
+	"destroy": {help: i18n.N("PERMANENTLY remove a secret and all of its versions. Requires --yes."), args: "<path>", nargs: exactly(1), run: kvDestroy, flags: func(fs *flag.FlagSet, o *kvOpts) {
+		fs.BoolVar(&o.yes, "yes", false, i18n.T("confirm the permanent destroy"))
 	}},
 }
 
 func forceFlag(fs *flag.FlagSet, o *kvOpts) {
-	fs.BoolVar(&o.force, "force", false, "allow overwriting what's already at the destination (as a new version there)")
+	fs.BoolVar(&o.force, "force", false, i18n.T("allow overwriting what's already at the destination (as a new version there)"))
 }
 
 // KV runs `vault-tui kv <args...>` and returns the exit code.
@@ -96,8 +97,9 @@ func (r Runner) KV(args []string) int {
 	if r.Connect == nil {
 		r.Connect = Connect
 	}
+	args = i18n.StripLeadingLang(args)
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
-		fmt.Fprint(r.Stderr, kvUsage)
+		fmt.Fprint(r.Stderr, i18n.T(kvUsage))
 		if len(args) == 0 {
 			return ExitUsage
 		}
@@ -106,7 +108,7 @@ func (r Runner) KV(args []string) int {
 	sub, rest := args[0], args[1:]
 	cmd, ok := kvCommands[sub]
 	if !ok {
-		fmt.Fprintf(r.Stderr, "vault-tui kv: unknown command %q\n\n%s", sub, kvUsage)
+		fmt.Fprint(r.Stderr, i18n.T("vault-tui kv: unknown command %q", sub)+"\n\n"+i18n.T(kvUsage))
 		return ExitUsage
 	}
 
@@ -115,13 +117,13 @@ func (r Runner) KV(args []string) int {
 	var cfg vault.Config
 	RegisterConnFlags(fs, &cfg)
 	o := &kvOpts{}
-	fs.BoolVar(&o.jsonOut, "json", false, "print the result as JSON")
+	fs.BoolVar(&o.jsonOut, "json", false, i18n.T("print the result as JSON"))
 	if cmd.flags != nil {
 		cmd.flags(fs, o)
 	}
 	fs.Usage = func() {
-		fmt.Fprintf(r.Stderr, "Usage: vault-tui kv %s [flags] %s\n\n%s\n\nFlags:\n", sub, cmd.args, cmd.help)
-		fs.PrintDefaults()
+		fmt.Fprint(r.Stderr, i18n.T("Usage: vault-tui kv %s [flags] %s", sub, cmd.args)+"\n\n"+i18n.T(cmd.help)+"\n\n"+i18n.T("Flags:")+"\n")
+		PrintFlags(fs, r.Stderr)
 	}
 	pos, err := parseInterspersed(fs, rest)
 	if err != nil {
@@ -132,11 +134,11 @@ func (r Runner) KV(args []string) int {
 	}
 	ApplySecretEnv(&cfg)
 	if !cmd.nargs(len(pos)) {
-		fmt.Fprintf(r.Stderr, "Usage: vault-tui kv %s [flags] %s\n", sub, cmd.args)
+		fmt.Fprintln(r.Stderr, i18n.T("Usage: vault-tui kv %s [flags] %s", sub, cmd.args))
 		return ExitUsage
 	}
 	if sub == "destroy" && !o.yes {
-		fmt.Fprintf(r.Stderr, "vault-tui kv destroy: this permanently removes %s and ALL its versions; re-run with --yes to confirm\n", pos[0])
+		fmt.Fprintln(r.Stderr, i18n.T("vault-tui kv destroy: this permanently removes %s and ALL its versions; re-run with --yes to confirm", pos[0]))
 		return ExitUsage
 	}
 
@@ -179,18 +181,18 @@ func resolve(ctx context.Context, c *api.Client, arg string, allowRoot bool) (kv
 				continue
 			}
 			if m.Version != "2" {
-				return kvTarget{}, fmt.Errorf("%s is a KV v%s engine; only KV v2 is supported", mp, m.Version)
+				return kvTarget{}, fmt.Errorf(i18n.T("%s is a KV v%s engine; only KV v2 is supported"), mp, m.Version)
 			}
 			t.mount = mp
 			t.path = strings.Trim(strings.TrimPrefix(full, mp), "/")
 		}
 	}
 	if t.mount == "" {
-		return kvTarget{}, fmt.Errorf("%q is not under any KV engine (see 'vault-tui kv mounts')", arg)
+		return kvTarget{}, fmt.Errorf(i18n.T("%q is not under any KV engine (see 'vault-tui kv mounts')"), arg)
 	}
 	if t.path == "" {
 		if !allowRoot {
-			return kvTarget{}, fmt.Errorf("%q is a mount; give a path inside it", arg)
+			return kvTarget{}, fmt.Errorf(i18n.T("%q is a mount; give a path inside it"), arg)
 		}
 		t.folder = true
 	}
@@ -223,7 +225,7 @@ func kvMounts(ctx context.Context, r Runner, c *api.Client, o *kvOpts, _ []strin
 	for _, mt := range mounts {
 		note := ""
 		if mt.Version != "2" {
-			note = "  (unsupported)"
+			note = "  " + i18n.T("(unsupported)")
 		}
 		fmt.Fprintf(r.Stdout, "%-30s kv v%s%s\n", mt.Path, mt.Version, note)
 	}
@@ -250,12 +252,12 @@ func kvList(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []stri
 	if len(names) == 0 && t.path != "" {
 		// KV has no real folders: a prefix with nothing under it doesn't exist.
 		if isSecret, _ := vault.SecretExists(ctx, c, t.mount, t.path); isSecret {
-			return fmt.Errorf("%s is a secret, not a folder (use 'kv get')", t)
+			return fmt.Errorf(i18n.T("%s is a secret, not a folder (use 'kv get')"), t)
 		}
-		return fmt.Errorf("%s/: folder not found", t)
+		return fmt.Errorf(i18n.T("%s/: folder not found"), t)
 	}
 	if len(names) == 0 {
-		fmt.Fprintf(r.Stderr, "(%s is empty)\n", t)
+		fmt.Fprintln(r.Stderr, i18n.T("(%s is empty)", t))
 	}
 	if o.jsonOut {
 		r.printJSON(names)
@@ -270,17 +272,16 @@ func kvList(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []stri
 func readExisting(ctx context.Context, c *api.Client, t kvTarget, version int) (*api.KVSecret, error) {
 	s, err := vault.ReadSecret(ctx, c, t.mount, t.path, version)
 	if errors.Is(err, api.ErrSecretNotFound) || (err == nil && s == nil) {
-		return nil, fmt.Errorf("%s: secret not found", t)
+		return nil, fmt.Errorf(i18n.T("%s: secret not found"), t)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if s.Data == nil && s.VersionMetadata != nil && (s.VersionMetadata.Destroyed || !s.VersionMetadata.DeletionTime.IsZero()) {
-		state := "deleted"
 		if s.VersionMetadata.Destroyed {
-			state = "destroyed"
+			return nil, fmt.Errorf(i18n.T("%s: version %d is destroyed; see 'kv versions' and read another with --version N"), t, s.VersionMetadata.Version)
 		}
-		return nil, fmt.Errorf("%s: version %d is %s; see 'kv versions' and read another with --version N", t, s.VersionMetadata.Version, state)
+		return nil, fmt.Errorf(i18n.T("%s: version %d is deleted; see 'kv versions' and read another with --version N"), t, s.VersionMetadata.Version)
 	}
 	return s, nil
 }
@@ -297,7 +298,7 @@ func kvGet(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []strin
 	if o.field != "" {
 		v, ok := s.Data[o.field]
 		if !ok {
-			return fmt.Errorf("%s has no key %q", t, o.field)
+			return fmt.Errorf(i18n.T("%s has no key %q"), t, o.field)
 		}
 		if str, isStr := v.(string); isStr {
 			fmt.Fprintln(r.Stdout, str) // raw, even if it looks like JSON
@@ -337,12 +338,12 @@ func parsePairs(pairs []string) (map[string]interface{}, error) {
 	for _, p := range pairs {
 		k, v, ok := strings.Cut(p, "=")
 		if !ok || k == "" {
-			return nil, fmt.Errorf("%q: expected key=value", p)
+			return nil, fmt.Errorf(i18n.T("%q: expected key=value"), p)
 		}
 		if strings.HasPrefix(v, "@") {
 			b, err := os.ReadFile(v[1:])
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", k, err)
+				return nil, fmt.Errorf(i18n.T("%s: %w"), k, err)
 			}
 			data[k] = strings.TrimSuffix(string(b), "\n")
 			continue
@@ -358,7 +359,7 @@ func kvPut(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []strin
 		return err
 	}
 	if t.folder {
-		return fmt.Errorf("%s/ is a folder; give a secret path (no trailing /)", t)
+		return fmt.Errorf(i18n.T("%s/ is a folder; give a secret path (no trailing /)"), t)
 	}
 	data, err := parsePairs(args[1:])
 	if err != nil {
@@ -389,7 +390,7 @@ func kvPut(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []strin
 		r.printJSON(map[string]interface{}{"path": t.String(), "version": version})
 		return nil
 	}
-	r.step("saved %s as version %d (%d keys)", t, version, len(data))
+	r.step(i18n.T("saved %s as version %d (keys: %d)", t, version, len(data)))
 	return nil
 }
 
@@ -425,9 +426,9 @@ func kvVersions(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []
 		state := ""
 		switch {
 		case x.Destroyed:
-			state = "destroyed"
+			state = i18n.T("destroyed")
 		case !x.DeletionTime.IsZero():
-			state = "deleted " + x.DeletionTime.Local().Format("2006-01-02 15:04")
+			state = i18n.T("deleted %s", x.DeletionTime.Local().Format("2006-01-02 15:04"))
 		}
 		fmt.Fprintf(r.Stdout, "v%-4d %s  %s\n", x.Version, x.CreatedTime.Local().Format("2006-01-02 15:04:05"), state)
 	}
@@ -442,7 +443,7 @@ func kvMkdir(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []str
 	if err := vault.CreateFolder(ctx, c, t.mount, t.path); err != nil {
 		return err
 	}
-	r.step("created folder %s/ (with a %s placeholder)", t, vault.KeepFileName)
+	r.step(i18n.T("created folder %s/ (with a %s placeholder)", t, vault.KeepFileName))
 	return nil
 }
 
@@ -467,11 +468,11 @@ func checkSource(ctx context.Context, c *api.Client, src kvTarget) error {
 	}
 	if !src.folder {
 		if isDir, _ := vault.FolderHasContent(ctx, c, src.mount, src.path); isDir {
-			return fmt.Errorf("%s is a folder: add a trailing / (%s/) to work on the whole folder", src, src)
+			return fmt.Errorf(i18n.T("%s is a folder: add a trailing / (%s/) to work on the whole folder"), src, src)
 		}
-		return fmt.Errorf("%s: secret not found", src)
+		return fmt.Errorf(i18n.T("%s: secret not found"), src)
 	}
-	return fmt.Errorf("%s/: folder not found or empty", src)
+	return fmt.Errorf(i18n.T("%s/: folder not found or empty"), src)
 }
 
 func kvRename(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []string) error {
@@ -481,11 +482,11 @@ func kvRename(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []st
 	}
 	leaf := strings.Trim(strings.TrimSpace(args[1]), "/")
 	if leaf == "" || strings.Contains(leaf, "/") {
-		return fmt.Errorf("new name %q: give only the new last segment (no /); use mv to move elsewhere", args[1])
+		return fmt.Errorf(i18n.T("new name %q: give only the new last segment (no /); use mv to move elsewhere"), args[1])
 	}
 	dst := kvTarget{mount: src.mount, path: joinPath(parentPath(src.path), leaf), folder: src.folder}
 	if dst.path == src.path {
-		return errors.New("new name is the same as the current one")
+		return errors.New(i18n.T("new name is the same as the current one"))
 	}
 	if err := checkSource(ctx, c, src); err != nil {
 		return err
@@ -501,7 +502,7 @@ func kvRename(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []st
 	if err != nil {
 		return err
 	}
-	r.step("renamed %s → %s (new version history at the new path)", src, dst)
+	r.step(i18n.T("renamed %s → %s (new version history at the new path)", src, dst))
 	return nil
 }
 
@@ -514,11 +515,10 @@ func refuseOverwrite(ctx context.Context, c *api.Client, dst kvTarget, force boo
 		return err
 	}
 	if taken {
-		what := "a secret"
 		if dst.folder {
-			what = "secrets in a folder"
+			return fmt.Errorf(i18n.T("%s already has secrets in a folder; re-run with --force to overwrite (as new versions)"), dst)
 		}
-		return fmt.Errorf("%s already has %s; re-run with --force to overwrite (as new versions)", dst, what)
+		return fmt.Errorf(i18n.T("%s already has a secret; re-run with --force to overwrite (as new versions)"), dst)
 	}
 	return nil
 }
@@ -535,7 +535,10 @@ func kvCopyMove(kind string) func(context.Context, Runner, *api.Client, *kvOpts,
 		}
 		dst := kvTarget{mount: dir.mount, path: joinPath(dir.path, lastSegment(src.path)), folder: src.folder}
 		if src.mount == dst.mount && (dst.path == src.path || (src.folder && strings.HasPrefix(dst.path, src.path+"/"))) {
-			return fmt.Errorf("can't %s %s into itself or one of its own subfolders", kind, src)
+			if kind == "move" {
+				return fmt.Errorf(i18n.T("can't move %s into itself or one of its own subfolders"), src)
+			}
+			return fmt.Errorf(i18n.T("can't copy %s into itself or one of its own subfolders"), src)
 		}
 		if err := checkSource(ctx, c, src); err != nil {
 			return err
@@ -556,12 +559,15 @@ func kvCopyMove(kind string) func(context.Context, Runner, *api.Client, *kvOpts,
 		if err != nil {
 			return err
 		}
-		verb := map[string]string{"copy": "copied", "move": "moved"}[kind]
 		slash := ""
 		if src.folder {
 			slash = "/"
 		}
-		r.step("%s %s%s → %s%s", verb, src, slash, dst, slash)
+		if kind == "move" {
+			r.step(i18n.T("moved %s → %s", src.String()+slash, dst.String()+slash))
+		} else {
+			r.step(i18n.T("copied %s → %s", src.String()+slash, dst.String()+slash))
+		}
 		return nil
 	}
 }
@@ -572,7 +578,7 @@ func kvDelete(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []st
 		return err
 	}
 	if t.folder {
-		return errors.New("folder delete isn't supported (on purpose); delete the secrets inside one by one")
+		return errors.New(i18n.T("folder delete isn't supported (on purpose); delete the secrets inside one by one"))
 	}
 	if err := checkSource(ctx, c, t); err != nil {
 		return err
@@ -580,7 +586,7 @@ func kvDelete(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []st
 	if err := vault.DeleteLatestVersion(ctx, c, t.mount, t.path); err != nil {
 		return err
 	}
-	r.step("soft-deleted the latest version of %s (recoverable with Vault's undelete)", t)
+	r.step(i18n.T("soft-deleted the latest version of %s (recoverable with Vault's undelete)", t))
 	return nil
 }
 
@@ -590,7 +596,7 @@ func kvDestroy(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []s
 		return err
 	}
 	if t.folder {
-		return errors.New("folder destroy isn't supported (on purpose); destroy the secrets inside one by one")
+		return errors.New(i18n.T("folder destroy isn't supported (on purpose); destroy the secrets inside one by one"))
 	}
 	ok, err := vault.SecretExists(ctx, c, t.mount, t.path)
 	if err != nil {
@@ -600,12 +606,12 @@ func kvDestroy(ctx context.Context, r Runner, c *api.Client, o *kvOpts, args []s
 		// A secret whose latest version is soft-deleted reads as not found
 		// but still has metadata worth destroying; check the history.
 		if vs, verr := vault.ListVersions(ctx, c, t.mount, t.path); verr != nil || len(vs) == 0 {
-			return fmt.Errorf("%s: secret not found", t)
+			return fmt.Errorf(i18n.T("%s: secret not found"), t)
 		}
 	}
 	if err := vault.DeleteMetadata(ctx, c, t.mount, t.path); err != nil {
 		return err
 	}
-	r.step("destroyed %s and all of its versions", t)
+	r.step(i18n.T("destroyed %s and all of its versions", t))
 	return nil
 }

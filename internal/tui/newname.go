@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 )
 
 func (m Model) updateNewName(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -17,9 +18,9 @@ func (m Model) updateNewName(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		name := strings.Trim(strings.TrimSpace(m.newNameInput.Value()), "/")
 		if name == "" {
 			if m.newNameIsFolder {
-				m.status = statusWarnStyle.Render("Enter a name for the new folder.")
+				m.status = statusWarnStyle.Render(i18n.T("Enter a name for the new folder."))
 			} else {
-				m.status = statusWarnStyle.Render("Enter a name for the new secret.")
+				m.status = statusWarnStyle.Render(i18n.T("Enter a name for the new secret."))
 			}
 			return m, nil
 		}
@@ -46,11 +47,11 @@ func (m Model) updateNewName(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) viewNewName() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + m.breadcrumb()
-	label := "New secret path (relative to current folder, may include /):"
+	label := i18n.T("New secret path (relative to current folder, may include /):")
 	if m.newNameIsFolder {
-		label = "New folder name (relative to current folder, may include / for nesting):"
+		label = i18n.T("New folder name (relative to current folder, may include / for nesting):")
 	}
 	prompt := labelStyle.Render(label) + "\n" + m.newNameInput.View()
-	help := helpStyle.Render("enter confirm • esc cancel")
+	help := helpStyle.Render(i18n.T("enter confirm • esc cancel"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, boxStyle.Render(prompt), help)
 }

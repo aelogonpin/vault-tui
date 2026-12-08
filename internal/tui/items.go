@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 	vaultpkg "vault-tui/internal/vault"
 )
 
@@ -13,7 +14,7 @@ type mountItem struct {
 
 func (i mountItem) Title() string {
 	if i.mount.Version != "2" {
-		return fmt.Sprintf("%s  (kv v%s — unsupported)", i.mount.Path, i.mount.Version)
+		return i18n.T("%s  (kv v%s — unsupported)", i.mount.Path, i.mount.Version)
 	}
 	return fmt.Sprintf("%s  (kv v2)", i.mount.Path)
 }
@@ -29,15 +30,15 @@ func (i entryItem) Title() string {
 		return "📁 " + i.entry.Name + "/"
 	}
 	if i.entry.Name == vaultpkg.KeepFileName {
-		return "🧷 " + i.entry.Name + "  (placeholder — safe to delete)"
+		return "🧷 " + i.entry.Name + "  " + i18n.T("(placeholder — safe to delete)")
 	}
 	return "🔑 " + i.entry.Name
 }
 func (i entryItem) Description() string {
 	if i.entry.IsFolder {
-		return "folder"
+		return i18n.T("folder")
 	}
-	return "secret"
+	return i18n.T("secret")
 }
 func (i entryItem) FilterValue() string { return i.entry.Name }
 
@@ -48,9 +49,9 @@ type versionItem struct {
 func (i versionItem) Title() string {
 	label := fmt.Sprintf("v%d  %s", i.v.Version, i.v.CreatedTime.Local().Format("2006-01-02 15:04:05"))
 	if i.v.Destroyed {
-		label += "  (destroyed)"
+		label += "  " + i18n.T("(destroyed)")
 	} else if !i.v.DeletionTime.IsZero() {
-		label += "  (deleted)"
+		label += "  " + i18n.T("(deleted)")
 	}
 	return label
 }

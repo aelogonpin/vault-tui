@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 )
 
 func (m Model) selectedEntry() (entryItem, bool) {
@@ -45,14 +46,14 @@ func (m Model) updateBrowse(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "esc":
 			m.picker = nil
-			m.status = statusWarnStyle.Render("Cancelled.")
+			m.status = statusWarnStyle.Render(i18n.T("Cancelled."))
 			return m, nil
 		case "p":
 			dstPath := joinPath(m.currentPath, lastSegment(m.picker.srcPath))
 			if m.currentMount == m.picker.srcMount && destinationInsideSource(m.picker, dstPath) {
-				msg := "That's the source — navigate to a different destination first."
+				msg := i18n.T("That's the source — navigate to a different destination first.")
 				if m.picker.isFolder {
-					msg = "Can't paste a folder into itself or one of its own subfolders — navigate to a different destination first."
+					msg = i18n.T("Can't paste a folder into itself or one of its own subfolders — navigate to a different destination first.")
 				}
 				m.status = statusWarnStyle.Render(msg)
 				return m, nil
@@ -145,11 +146,7 @@ func (m Model) updateBrowse(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			full := joinPath(m.currentPath, entry.entry.Name)
 			m.picker = &pendingOp{kind: "copy", srcMount: m.currentMount, srcPath: full, isFolder: entry.entry.IsFolder}
 			m.err = nil
-			what := "\"" + full + "\""
-			if entry.entry.IsFolder {
-				what = "folder \"" + full + "\" (and everything inside it)"
-			}
-			m.status = statusWarnStyle.Render("Copying " + what + " — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.")
+			m.status = statusWarnStyle.Render(armedStatus(*m.picker))
 			return m, nil
 		}
 
@@ -158,18 +155,14 @@ func (m Model) updateBrowse(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			full := joinPath(m.currentPath, entry.entry.Name)
 			m.picker = &pendingOp{kind: "move", srcMount: m.currentMount, srcPath: full, isFolder: entry.entry.IsFolder}
 			m.err = nil
-			what := "\"" + full + "\""
-			if entry.entry.IsFolder {
-				what = "folder \"" + full + "\" (and everything inside it)"
-			}
-			m.status = statusWarnStyle.Render("Moving " + what + " — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.")
+			m.status = statusWarnStyle.Render(armedStatus(*m.picker))
 			return m, nil
 		}
 
 	case "d":
 		if entry, ok := m.selectedEntry(); ok && !entry.entry.IsFolder {
 			full := joinPath(m.currentPath, entry.entry.Name)
-			m.confirmMessage = "Soft-delete latest version of \"" + full + "\"?\n(Recoverable — undelete via the Vault CLI/API until it's destroyed.)"
+			m.confirmMessage = softDeleteMessage(full)
 			m.confirmDanger = false
 			m.confirmAction = deleteSecretCmd(m.client, m.currentMount, full)
 			m.confirmBack = screenBrowse
@@ -182,7 +175,7 @@ func (m Model) updateBrowse(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "D":
 		if entry, ok := m.selectedEntry(); ok && !entry.entry.IsFolder {
 			full := joinPath(m.currentPath, entry.entry.Name)
-			m.confirmMessage = "PERMANENTLY destroy \"" + full + "\" and ALL of its version history?\nThis cannot be undone."
+			m.confirmMessage = destroyMessage(full)
 			m.confirmDanger = true
 			m.confirmAction = destroySecretCmd(m.client, m.currentMount, full)
 			m.confirmBack = screenBrowse
@@ -202,9 +195,9 @@ func (m Model) viewBrowse() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + m.breadcrumb()
 	body := m.entryList.View()
 	if m.loadingEntries {
-		body = "Loading..."
+		body = i18n.T("Loading...")
 	} else if len(m.entries) == 0 {
-		body = helpStyle.Render("(empty — press n for a new secret, N for a new folder)")
+		body = helpStyle.Render(i18n.T("(empty — press n for a new secret, N for a new folder)"))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, title, body, m.browseHelp())
 }
@@ -215,19 +208,45 @@ func (m Model) viewBrowse() string {
 // shortcuts only show up once a secret is selected.
 func (m Model) browseHelp() string {
 	if m.picker != nil {
-		return helpStyle.Render("enter/backspace/h navigate • p paste here • esc cancel " + m.picker.kind)
+		if m.picker.kind == "move" {
+			return helpStyle.Render(i18n.T("enter/backspace/h navigate • p paste here • esc cancel move"))
+		}
+		return helpStyle.Render(i18n.T("enter/backspace/h navigate • p paste here • esc cancel copy"))
 	}
 
-	parts := []string{"enter open", "n new secret", "N new folder"}
+	parts := []string{i18n.T("enter open"), i18n.T("n new secret"), i18n.T("N new folder")}
 	if entry, ok := m.selectedEntry(); ok {
 		if !entry.entry.IsFolder {
-			parts = append(parts, "e edit")
+			parts = append(parts, i18n.T("e edit"))
 		}
-		parts = append(parts, "c copy", "x move", "r rename")
+		parts = append(parts, i18n.T("c copy"), i18n.T("x move"), i18n.T("r rename"))
 		if !entry.entry.IsFolder {
-			parts = append(parts, "d delete", "D destroy")
+			parts = append(parts, i18n.T("d delete"), i18n.T("D destroy"))
 		}
 	}
-	parts = append(parts, "esc back", "q quit")
+	parts = append(parts, i18n.T("esc back"), i18n.T("q quit"))
 	return helpStyle.Render(strings.Join(parts, " • "))
+}
+
+// armedStatus is the status line shown while a copy/move waits for its
+// destination.
+func armedStatus(op pendingOp) string {
+	switch {
+	case op.kind == "move" && op.isFolder:
+		return i18n.T("Moving folder \"%s\" (and everything inside it) — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.", op.srcPath)
+	case op.kind == "move":
+		return i18n.T("Moving \"%s\" — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.", op.srcPath)
+	case op.isFolder:
+		return i18n.T("Copying folder \"%s\" (and everything inside it) — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.", op.srcPath)
+	default:
+		return i18n.T("Copying \"%s\" — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.", op.srcPath)
+	}
+}
+
+func softDeleteMessage(path string) string {
+	return i18n.T("Soft-delete latest version of \"%s\"?\n(Recoverable — undelete via the Vault CLI/API until it's destroyed.)", path)
+}
+
+func destroyMessage(path string) string {
+	return i18n.T("PERMANENTLY destroy \"%s\" and ALL of its version history?\nThis cannot be undone.", path)
 }

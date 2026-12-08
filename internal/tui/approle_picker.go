@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 	vaultpkg "vault-tui/internal/vault"
 )
 
@@ -84,7 +85,7 @@ func buildClientItems(mounts []vaultpkg.Mount, approles []string) []clientItem {
 }
 
 func (m Model) openClientPicker() (tea.Model, tea.Cmd) {
-	m.status = statusWarnStyle.Render("Loading clients...")
+	m.status = statusWarnStyle.Render(i18n.T("Loading clients..."))
 	m.err = nil
 	return m, loadClientsCmd(m.client)
 }
@@ -99,7 +100,7 @@ func (m Model) handleClientsLoaded(msg clientsLoadedMsg) (tea.Model, tea.Cmd) {
 	items := buildClientItems(msg.mounts, msg.approles)
 	if len(items) == 0 {
 		m.err = nil
-		m.status = statusWarnStyle.Render("No KV v2 engines or approle auth methods found — type the client name instead.")
+		m.status = statusWarnStyle.Render(i18n.T("No KV v2 engines or approle auth methods found — type the client name instead."))
 		return m, nil
 	}
 	listItems := make([]list.Item, len(items))
@@ -117,7 +118,7 @@ func (m Model) handleClientsLoaded(msg clientsLoadedMsg) (tea.Model, tea.Cmd) {
 	m.err = nil
 	m.status = ""
 	if msg.approleErr != nil {
-		m.status = statusWarnStyle.Render("Couldn't list auth methods (approle marks unavailable): " + msg.approleErr.Error())
+		m.status = statusWarnStyle.Render(i18n.T("Couldn't list auth methods (approle marks unavailable): %s", msg.approleErr.Error()))
 	}
 	m.screen = screenClientPicker
 	return m, nil
@@ -144,7 +145,7 @@ func (m Model) updateClientPicker(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.approle.selectClient(it.name)
 			m.screen = screenAppRole
 			m.err = nil
-			m.status = statusOKStyle.Render("Client set to " + it.name + ".")
+			m.status = statusOKStyle.Render(i18n.T("Client set to %s.", it.name))
 		}
 		return m, nil
 	}
@@ -167,7 +168,7 @@ func (a *approleModel) selectClient(name string) {
 }
 
 func (m Model) viewClientPicker() string {
-	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render("AppRole manager › pick client")
-	help := helpStyle.Render("↑/↓ navigate • enter select • / filter • esc back")
+	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render(i18n.T("AppRole manager")+" › "+i18n.T("pick client"))
+	help := helpStyle.Render(i18n.T("↑/↓ navigate • enter select • / filter • esc back"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, m.approle.picker.View(), help)
 }

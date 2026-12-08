@@ -5,7 +5,8 @@ HashiCorp Vault KV v2 engine: browse mounts/folders, view a secret's
 key/value pairs and version history, create secrets, save edits as new
 versions, rename secrets/folders, and delete (soft-delete or permanently
 destroy). It also sets up AppRoles for External Secrets Operator, and
-every feature is available as a one-shot CLI command too.
+every feature is available as a one-shot CLI command too. The interface
+speaks English and Spanish (see [Language](#language)).
 
 ![vault-tui: browsing secrets, revealing values, version history and the editor](docs/images/tui.gif)
 
@@ -59,6 +60,7 @@ Or set environment variables instead of flags:
 | `--namespace`  | `VAULT_NAMESPACE`   | —         | Vault Enterprise only                    |
 | `--auth-method`| `VAULT_AUTH_METHOD` | `oidc`    | `oidc`, `token`, `userpass`, or `ldap`   |
 | `--version`    | —                   | —         | print version, author and repo URL, then exit |
+| `--lang`       | `VAULT_TUI_LANG`    | from `LANG` | interface language: `en` or `es` |
 | `--debug-log`  | `VAULT_TUI_DEBUG_LOG` | —       | write debug logs (key events, filter results, operation errors) to this file — the TUI occupies the terminal, so this is the only way to see log output while it's running |
 
 ### `--auth-method=oidc` (default)
@@ -99,6 +101,22 @@ On startup, regardless of method, the app first reuses a cached token from
 uses, so tokens are shared between the two) before falling back to the
 selected auth method's login flow. A fresh login's resulting token is
 cached back to `~/.vault-token`.
+
+### Language
+
+The TUI, the CLI help and messages, and the login prompts are available in
+English and Spanish. The language is picked from, in order: `--lang`,
+`VAULT_TUI_LANG`, then the system locale (`LC_ALL`, `LC_MESSAGES`, `LANG`;
+any `es*` locale means Spanish). Anything else falls back to English.
+
+```sh
+./vault-tui --lang es                     # Spanish TUI
+VAULT_TUI_LANG=es ./vault-tui kv ls acme/ # Spanish CLI messages
+```
+
+Output meant for scripts is never translated: `--json`, the `key: value`
+lines of `approle`, secret keys and Vault paths stay the same in every
+language. Keybindings don't change either.
 
 ## Keybindings
 
@@ -333,6 +351,9 @@ internal/vault/
   oidc.go                  browser-based OIDC login flow
   kv.go                    KV v2 operations: list, read, write, delete, rename
   approle.go               AppRole: enable auth, policy template, role, role-id/secret-id, test login
+internal/i18n/
+  i18n.go                  language detection and T()/N() lookup
+  es.go                    Spanish catalog (a test checks it covers every message)
 internal/cli/
   conn.go                  shared connection/login flags
   approle.go / kv.go       non-interactive `approle` and `kv` subcommands

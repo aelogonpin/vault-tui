@@ -5,7 +5,8 @@ HashiCorp Vault: navegar carpetas, ver un secreto y su historial de
 versiones, crear secretos, guardar ediciones como nueva versión, renombrar
 secretos/carpetas y borrar (soft-delete o destrucción permanente). También
 da de alta AppRoles para External Secrets Operator, y todo se puede hacer
-además desde la línea de comandos.
+además desde la línea de comandos. La interfaz está en inglés y en español
+(ver [Idioma](#idioma)).
 
 ![vault-tui: navegar secretos, mostrar valores, historial y editor](images/tui.gif)
 
@@ -44,6 +45,7 @@ También puedes fijar variables de entorno en vez de flags:
 | `--namespace`   | `VAULT_NAMESPACE`       | —           | solo Vault Enterprise |
 | `--auth-method` | `VAULT_AUTH_METHOD`     | `oidc`      | `oidc`, `token`, `userpass` o `ldap` — ver §4 |
 | `--version`     | —                       | —           | muestra versión, autor y repo, y sale |
+| `--lang`        | `VAULT_TUI_LANG`        | según `LANG` | idioma de la interfaz: `en` o `es` — ver [Idioma](#idioma) |
 | `--debug-log`   | `VAULT_TUI_DEBUG_LOG`   | —           | vuelca logs de depuración a este fichero; ver §9.1 |
 
 Flags específicos de cada método de auth (`--oidc-*`, `--token`, `--username`/`--password`, `--userpass-mount`, `--ldap-mount`) están detallados en §4.
@@ -54,6 +56,24 @@ Ejemplo dejándolo fijado en tu shell:
 export VAULT_ADDR=https://vault.example.com
 ./vault-tui
 ```
+
+### Idioma
+
+La TUI, la ayuda y los mensajes de la CLI y los avisos de login están en
+inglés y en español. El idioma se elige por este orden: `--lang`,
+`VAULT_TUI_LANG` y después el idioma del sistema (`LC_ALL`, `LC_MESSAGES`,
+`LANG`; cualquier `es*` es español). Si no, se usa inglés.
+
+```sh
+./vault-tui --lang es                       # TUI en español
+export VAULT_TUI_LANG=es                    # fijarlo para siempre en tu shell
+./vault-tui --lang en kv ls acme/           # forzar inglés puntualmente
+```
+
+Lo que está pensado para scripts no se traduce nunca: la salida `--json`,
+las líneas `clave: valor` de `approle`, las claves de los secretos y las
+rutas de Vault salen igual en cualquier idioma. Los atajos de teclado
+tampoco cambian.
 
 ---
 
@@ -556,6 +576,9 @@ internal/vault/
   userpass.go               login compartido para userpass/LDAP
   prompt.go                 prompts de usuario/contraseña por terminal (contraseña sin eco)
   kv.go                     operaciones KV v2 (listar/leer/escribir/borrar/renombrar)
+internal/i18n/
+  i18n.go                   detección del idioma y traducción (T/N)
+  es.go                     catálogo en español (un test comprueba que cubre todos los mensajes)
 internal/tui/
   model.go                  modelo raíz, máquina de estados de pantallas
   mounts.go / browse.go / secret.go   pantallas de navegación

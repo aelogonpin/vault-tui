@@ -2,7 +2,9 @@ package vault
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"html"
 	"net"
 	"net/http"
 	"os/exec"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 )
 
 // loginTimeout bounds how long we wait for the user to complete the
@@ -42,7 +45,7 @@ func listenLocal(cfg Config) (net.Listener, int, error) {
 	if cfg.OIDCPort != 0 {
 		l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", cfg.OIDCPort))
 		if err != nil {
-			return nil, 0, fmt.Errorf("binding local callback port %d (pinned via --oidc-port/VAULT_OIDC_PORT): %w", cfg.OIDCPort, err)
+			return nil, 0, fmt.Errorf(i18n.T("binding local callback port %d (pinned via --oidc-port/VAULT_OIDC_PORT): %w"), cfg.OIDCPort, err)
 		}
 		return l, cfg.OIDCPort, nil
 	}
@@ -55,7 +58,7 @@ func listenLocal(cfg Config) (net.Listener, int, error) {
 		}
 		lastErr = err
 	}
-	return nil, 0, fmt.Errorf("no free local port in %d-%d for the OIDC callback: %w", defaultOIDCPort, defaultOIDCPort+fallbackPortRange-1, lastErr)
+	return nil, 0, fmt.Errorf(i18n.T("no free local port in %d-%d for the OIDC callback: %w"), defaultOIDCPort, defaultOIDCPort+fallbackPortRange-1, lastErr)
 }
 
 // OIDCLogin drives the same browser-based flow as `vault login
@@ -81,14 +84,14 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 		"redirect_uri": redirectURI,
 	})
 	if err != nil {
-		return "", fmt.Errorf("requesting OIDC auth URL: %w", err)
+		return "", fmt.Errorf(i18n.T("requesting OIDC auth URL: %w"), err)
 	}
 	if authURLSecret == nil {
-		return "", fmt.Errorf("Vault returned no data for OIDC auth URL (check --oidc-mount / --oidc-role)")
+		return "", errors.New(i18n.T("Vault returned no data for OIDC auth URL (check --oidc-mount / --oidc-role)"))
 	}
 	authURL, _ := authURLSecret.Data["auth_url"].(string)
 	if authURL == "" {
-		return "", fmt.Errorf("Vault response missing auth_url")
+		return "", errors.New(i18n.T("Vault response missing auth_url"))
 	}
 
 	type result struct {
@@ -108,7 +111,7 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 		if err != nil || secret == nil || secret.Auth == nil {
 			writeCallbackPage(w, false)
 			if err == nil {
-				err = fmt.Errorf("Vault OIDC callback returned no auth data")
+				err = errors.New(i18n.T("Vault OIDC callback returned no auth data"))
 			}
 			deliver(result{err: err})
 			return
@@ -122,9 +125,9 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 	defer srv.Close()
 
 	if err := openBrowser(authURL); err != nil {
-		fmt.Printf("Open this URL in your browser to log in:\n\n  %s\n\n", authURL)
+		fmt.Print(i18n.T("Open this URL in your browser to log in:\n\n  %s\n\n", authURL))
 	} else {
-		fmt.Printf("Opening your browser to complete the OIDC login...\nIf it didn't open, visit:\n\n  %s\n\n", authURL)
+		fmt.Print(i18n.T("Opening your browser to complete the OIDC login...\nIf it didn't open, visit:\n\n  %s\n\n", authURL))
 	}
 
 	loginCtx, cancel := context.WithTimeout(ctx, loginTimeout)
@@ -137,18 +140,18 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 		}
 		return res.token, nil
 	case <-loginCtx.Done():
-		return "", fmt.Errorf("timed out waiting for OIDC login to complete")
+		return "", errors.New(i18n.T("timed out waiting for OIDC login to complete"))
 	}
 }
 
 func writeCallbackPage(w http.ResponseWriter, ok bool) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if ok {
-		fmt.Fprint(w, "<html><body><h3>Login successful</h3>You can close this tab and return to the terminal.</body></html>")
+		fmt.Fprint(w, "<html><body><h3>"+html.EscapeString(i18n.T("Login successful"))+"</h3>"+html.EscapeString(i18n.T("You can close this tab and return to the terminal."))+"</body></html>")
 		return
 	}
 	w.WriteHeader(http.StatusBadGateway)
-	fmt.Fprint(w, "<html><body><h3>Login failed</h3>Return to the terminal for details.</body></html>")
+	fmt.Fprint(w, "<html><body><h3>"+html.EscapeString(i18n.T("Login failed"))+"</h3>"+html.EscapeString(i18n.T("Return to the terminal for details."))+"</body></html>")
 }
 
 func openBrowser(url string) error {

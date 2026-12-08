@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 )
 
 // maskedValueMarker is shown in place of every secret value until the user
@@ -83,18 +84,18 @@ func (m Model) updateSecret(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.picker = &pendingOp{kind: "copy", srcMount: m.currentMount, srcPath: m.secretPath}
 		m.screen = screenBrowse
 		m.err = nil
-		m.status = statusWarnStyle.Render("Copying \"" + m.secretPath + "\" — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.")
+		m.status = statusWarnStyle.Render(armedStatus(*m.picker))
 		return m, nil
 
 	case "x":
 		m.picker = &pendingOp{kind: "move", srcMount: m.currentMount, srcPath: m.secretPath}
 		m.screen = screenBrowse
 		m.err = nil
-		m.status = statusWarnStyle.Render("Moving \"" + m.secretPath + "\" — browse to a destination folder (any mount you can reach), then p to paste, esc to cancel.")
+		m.status = statusWarnStyle.Render(armedStatus(*m.picker))
 		return m, nil
 
 	case "d":
-		m.confirmMessage = "Soft-delete latest version of \"" + m.secretPath + "\"?\n(Recoverable — undelete via the Vault CLI/API until it's destroyed.)"
+		m.confirmMessage = softDeleteMessage(m.secretPath)
 		m.confirmDanger = false
 		m.confirmAction = deleteSecretCmd(m.client, m.currentMount, m.secretPath)
 		m.confirmBack = screenSecret
@@ -104,7 +105,7 @@ func (m Model) updateSecret(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case "D":
-		m.confirmMessage = "PERMANENTLY destroy \"" + m.secretPath + "\" and ALL of its version history?\nThis cannot be undone."
+		m.confirmMessage = destroyMessage(m.secretPath)
 		m.confirmDanger = true
 		m.confirmAction = destroySecretCmd(m.client, m.currentMount, m.secretPath)
 		m.confirmBack = screenBrowse
@@ -121,26 +122,26 @@ func (m Model) viewSecret() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + m.breadcrumb() + breadcrumbStyle.Render(" › "+lastSegment(m.secretPath))
 
 	if m.showVersions {
-		help := helpStyle.Render("↑/↓ navigate • enter view version • esc/v back")
+		help := helpStyle.Render(i18n.T("↑/↓ navigate • enter view version • esc/v back"))
 		return lipgloss.JoinVertical(lipgloss.Left, title, m.versionList.View(), help)
 	}
 
 	var b strings.Builder
 	if m.loadingSecret {
-		b.WriteString("Loading...\n")
+		b.WriteString(i18n.T("Loading...") + "\n")
 	} else if m.secret == nil {
-		b.WriteString(helpStyle.Render("(no data)") + "\n")
+		b.WriteString(helpStyle.Render(i18n.T("(no data)")) + "\n")
 	} else {
-		versionLabel := "latest"
+		versionLabel := i18n.T("latest")
 		if m.viewingVersion != 0 {
 			versionLabel = fmt.Sprintf("v%d", m.viewingVersion)
 		} else if m.secret.VersionMetadata != nil {
-			versionLabel = fmt.Sprintf("v%d (latest)", m.secret.VersionMetadata.Version)
+			versionLabel = i18n.T("v%d (latest)", m.secret.VersionMetadata.Version)
 		}
-		b.WriteString(labelStyle.Render("Version: ") + versionLabel + "\n")
+		b.WriteString(labelStyle.Render(i18n.T("Version: ")) + versionLabel + "\n")
 
 		if len(m.secret.Data) == 0 {
-			b.WriteString(helpStyle.Render("(no key/value pairs)") + "\n")
+			b.WriteString(helpStyle.Render(i18n.T("(no key/value pairs)")) + "\n")
 		} else {
 			keys := make([]string, 0, len(m.secret.Data))
 			for k := range m.secret.Data {
@@ -155,14 +156,14 @@ func (m Model) viewSecret() string {
 				b.WriteString(labelStyle.Render(k+": ") + value + "\n")
 			}
 			if m.revealSecret {
-				b.WriteString("\n" + statusWarnStyle.Render("m to hide values"))
+				b.WriteString("\n" + statusWarnStyle.Render(i18n.T("m to hide values")))
 			} else {
-				b.WriteString("\n" + helpStyle.Render("m to show values"))
+				b.WriteString("\n" + helpStyle.Render(i18n.T("m to show values")))
 			}
 		}
 	}
 
-	help := helpStyle.Render("m show/hide • e edit • c copy • x move • v versions • r rename • d delete • D destroy • esc back • q quit")
+	help := helpStyle.Render(i18n.T("m show/hide • e edit • c copy • x move • v versions • r rename • d delete • D destroy • esc back • q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, boxStyle.Render(strings.TrimRight(b.String(), "\n")), help)
 }
 

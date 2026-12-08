@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 	vaultpkg "vault-tui/internal/vault"
 )
 
@@ -31,13 +32,13 @@ const (
 )
 
 var appRoleFieldLabels = [numAppRoleFields]string{
-	"Client",
-	"Auth path",
-	"Role",
-	"Policy",
-	"KV mount",
-	"Role TTL",
-	"Mount TTL",
+	i18n.N("Client"),
+	i18n.N("Auth path"),
+	i18n.N("Role"),
+	i18n.N("Policy"),
+	i18n.N("KV mount"),
+	i18n.N("Role TTL"),
+	i18n.N("Mount TTL"),
 }
 
 const (
@@ -52,13 +53,13 @@ const (
 )
 
 var appRoleActionLabels = [numAppRoleActions]string{
-	"Enable AppRole auth + tune TTL",
-	"Create / edit policy",
-	"Create / update role",
-	"Show role-id",
-	"Generate new secret-id",
-	"Test login (then revoke the test token)",
-	"Save role-id + secret-id to KV…",
+	i18n.N("Enable AppRole auth + tune TTL"),
+	i18n.N("Create / edit policy"),
+	i18n.N("Create / update role"),
+	i18n.N("Show role-id"),
+	i18n.N("Generate new secret-id"),
+	i18n.N("Test login (then revoke the test token)"),
+	i18n.N("Save role-id + secret-id to KV…"),
 }
 
 type approleModel struct {
@@ -92,7 +93,7 @@ func newApproleModel() approleModel {
 		ti.Prompt = ""
 		a.inputs[i] = ti
 	}
-	a.inputs[fieldClient].Placeholder = "client name, e.g. acme"
+	a.inputs[fieldClient].Placeholder = i18n.T("client name, e.g. acme")
 	a.inputs[fieldClient].Focus()
 	a.refreshPlaceholders()
 
@@ -107,7 +108,8 @@ func newApproleModel() approleModel {
 	delegate.ShowDescription = false
 	delegate.SetSpacing(0)
 	a.picker = list.New(nil, delegate, 0, 0)
-	a.picker.Title = "Clients (KV engines / approle auth)"
+	a.picker.Title = i18n.T("Clients (KV engines / approle auth)")
+	a.picker.FilterInput.Prompt = i18n.T("Filter: ")
 	a.picker.SetShowStatusBar(false)
 	a.picker.SetShowHelp(false)
 	a.picker.Filter = substringFilter
@@ -139,7 +141,7 @@ func (a *approleModel) refreshPlaceholders() {
 	a.inputs[fieldMountTTL].Placeholder = p.MountTTL
 	if p.Client == "" {
 		for i := fieldAuthPath; i <= fieldKVMount; i++ {
-			a.inputs[i].Placeholder = "(from client)"
+			a.inputs[i].Placeholder = i18n.T("(from client)")
 		}
 	}
 }
@@ -242,7 +244,7 @@ func (m Model) runAppRoleAction(action int) (tea.Model, tea.Cmd) {
 	p := a.params()
 	m.err = nil
 	if p.Client == "" {
-		m.status = statusWarnStyle.Render("Enter a client name first.")
+		m.status = statusWarnStyle.Render(i18n.T("Enter a client name first."))
 		a.setFocus(fieldClient)
 		return m, nil
 	}
@@ -263,36 +265,36 @@ func (m Model) runAppRoleAction(action int) (tea.Model, tea.Cmd) {
 
 	switch action {
 	case actionEnableAuth:
-		return confirm(fmt.Sprintf(
+		return confirm(i18n.T(
 			"Enable the approle auth method at \"auth/%s\" (skipped if it already exists)\nand set its default/max lease TTL to %s?",
 			p.AuthPath, p.MountTTL), false, enableAppRoleCmd(m.client, p))
 
 	case actionPolicy:
-		return working("Loading policy "+p.PolicyName+"...", loadPolicyCmd(m.client, p))
+		return working(i18n.T("Loading policy %s...", p.PolicyName), loadPolicyCmd(m.client, p))
 
 	case actionRole:
-		return confirm(fmt.Sprintf(
+		return confirm(i18n.T(
 			"Create or update role \"auth/%s/role/%s\" with:\n  policies=%s\n  token_ttl=token_max_ttl=secret_id_ttl=%s\n  secret_id_num_uses=0 (unlimited)",
 			p.AuthPath, p.RoleName, p.PolicyName, p.TTL), false, writeRoleCmd(m.client, p))
 
 	case actionRoleID:
-		return working("Reading role-id...", roleIDCmd(m.client, p))
+		return working(i18n.T("Reading role-id..."), roleIDCmd(m.client, p))
 
 	case actionSecretID:
-		return confirm(fmt.Sprintf(
+		return confirm(i18n.T(
 			"Generate a NEW secret-id for \"auth/%s/role/%s\"?\nPrevious secret-ids stay valid until they expire. The new one can't be read back\nfrom Vault later — save it (action 7) or copy it before leaving this screen.",
 			p.AuthPath, p.RoleName), false, secretIDCmd(m.client, p))
 
 	case actionTestLogin:
 		if a.secretID == nil || !a.sameRole(p) {
-			m.status = statusWarnStyle.Render("Generate a secret-id for this role first (action 5) — existing ones can't be read back from Vault.")
+			m.status = statusWarnStyle.Render(i18n.T("Generate a secret-id for this role first (action 5) — existing ones can't be read back from Vault."))
 			return m, nil
 		}
-		return working("Logging in with the AppRole...", testLoginCmd(m.client, p, a.roleID, a.secretID.SecretID))
+		return working(i18n.T("Logging in with the AppRole..."), testLoginCmd(m.client, p, a.roleID, a.secretID.SecretID))
 
 	case actionSaveKV:
 		if a.secretID == nil || a.roleID == "" || !a.sameRole(p) {
-			m.status = statusWarnStyle.Render("Get the role-id (action 4) and generate a secret-id (action 5) for this role first.")
+			m.status = statusWarnStyle.Render(i18n.T("Get the role-id (action 4) and generate a secret-id (action 5) for this role first."))
 			return m, nil
 		}
 		a.saveInput.SetValue(p.KVMount + "/approle")
@@ -307,14 +309,21 @@ func (m Model) runAppRoleAction(action int) (tea.Model, tea.Cmd) {
 func (m Model) viewAppRole() string {
 	a := m.approle
 	p := a.params()
-	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render("AppRole manager")
+	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render(i18n.T("AppRole manager"))
 
+	labelWidth := 0
+	for _, l := range appRoleFieldLabels {
+		if w := lipgloss.Width(i18n.T(l)); w > labelWidth {
+			labelWidth = w
+		}
+	}
 	var form strings.Builder
 	for i, in := range a.inputs {
-		label := fmt.Sprintf("%-10s", appRoleFieldLabels[i])
+		label := i18n.T(appRoleFieldLabels[i])
+		label += strings.Repeat(" ", labelWidth-lipgloss.Width(label))
 		hint := ""
 		if i == fieldClient {
-			hint = "  " + helpStyle.Render("ctrl+p pick")
+			hint = "  " + helpStyle.Render(i18n.T("ctrl+p pick"))
 		}
 		if a.focus == i {
 			form.WriteString(focusedFieldStyle.Render("› "+label) + " " + in.View() + hint + "\n")
@@ -325,7 +334,7 @@ func (m Model) viewAppRole() string {
 
 	var actions strings.Builder
 	for i, label := range appRoleActionLabels {
-		line := fmt.Sprintf("%d. %s", i+1, label)
+		line := fmt.Sprintf("%d. %s", i+1, i18n.T(label))
 		if a.focus == numAppRoleFields+i {
 			actions.WriteString(focusedFieldStyle.Render("› "+line) + "\n")
 		} else {
@@ -337,7 +346,7 @@ func (m Model) viewAppRole() string {
 	if a.resultFor.RoleName != "" && (a.roleID != "" || a.secretID != nil || a.login != nil) {
 		res.WriteString(helpStyle.Render(fmt.Sprintf("auth/%s/role/%s", a.resultFor.AuthPath, a.resultFor.RoleName)) + "\n")
 		if !a.sameRole(p) {
-			res.WriteString(statusWarnStyle.Render("(results below are for a different role than the form)") + "\n")
+			res.WriteString(statusWarnStyle.Render(i18n.T("(results below are for a different role than the form)")) + "\n")
 		}
 	}
 	if a.roleID != "" {
@@ -351,20 +360,20 @@ func (m Model) viewAppRole() string {
 		res.WriteString(labelStyle.Render("secret_id: ") + val + "\n")
 		res.WriteString(labelStyle.Render("accessor:  ") + a.secretID.Accessor + "  " + helpStyle.Render("ttl "+fmtTTL(a.secretID.TTL)) + "\n")
 		if a.reveal {
-			res.WriteString(statusWarnStyle.Render("m to hide") + "\n")
+			res.WriteString(statusWarnStyle.Render(i18n.T("m to hide")) + "\n")
 		} else {
-			res.WriteString(helpStyle.Render("m to show the secret_id") + "\n")
+			res.WriteString(helpStyle.Render(i18n.T("m to show the secret_id")) + "\n")
 		}
 	}
 	if l := a.login; l != nil {
-		res.WriteString(statusOKStyle.Render("✓ login OK") + "  " +
+		res.WriteString(statusOKStyle.Render(i18n.T("✓ login OK")) + "  " +
 			labelStyle.Render("policies: ") + strings.Join(l.Policies, ", ") + "  " +
 			labelStyle.Render("ttl: ") + fmtTTL(l.LeaseDuration) + "\n")
-		res.WriteString(labelStyle.Render("token accessor: ") + l.Accessor + "  ")
+		res.WriteString(labelStyle.Render(i18n.T("token accessor: ")) + l.Accessor + "  ")
 		if l.Revoked {
-			res.WriteString(helpStyle.Render("(test token revoked)") + "\n")
+			res.WriteString(helpStyle.Render(i18n.T("(test token revoked)")) + "\n")
 		} else {
-			res.WriteString(statusErrStyle.Render(fmt.Sprintf("(could NOT revoke test token: %v)", l.RevokeErr)) + "\n")
+			res.WriteString(statusErrStyle.Render(i18n.T("(could NOT revoke test token: %v)", l.RevokeErr)) + "\n")
 		}
 	}
 
@@ -376,7 +385,7 @@ func (m Model) viewAppRole() string {
 		body = lipgloss.JoinVertical(lipgloss.Left, body, boxStyle.Render(strings.TrimRight(res.String(), "\n")))
 	}
 
-	help := "tab/↑/↓ move • enter next field / run action • 1-7 run action • ctrl+p pick client • m show/hide secret_id • esc back"
+	help := i18n.T("tab/↑/↓ move • enter next field / run action • 1-7 run action • ctrl+p pick client • m show/hide secret_id • esc back")
 	return lipgloss.JoinVertical(lipgloss.Left, title, body, helpStyle.Render(help))
 }
 
@@ -408,21 +417,21 @@ func (m Model) updatePolicy(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "esc":
 		a.policyInput.Blur()
 		m.screen = screenAppRole
-		m.status = statusWarnStyle.Render("Policy not saved.")
+		m.status = statusWarnStyle.Render(i18n.T("Policy not saved."))
 		return m, nil
 	case "ctrl+s":
 		rules := a.policyInput.Value()
 		if strings.TrimSpace(rules) == "" {
-			m.status = statusWarnStyle.Render("Policy is empty — nothing saved.")
+			m.status = statusWarnStyle.Render(i18n.T("Policy is empty — nothing saved."))
 			return m, nil
 		}
 		a.policyInput.Blur()
 		m.screen = screenAppRole
-		m.status = statusWarnStyle.Render("Saving policy " + a.policyName + "...")
+		m.status = statusWarnStyle.Render(i18n.T("Saving policy %s...", a.policyName))
 		return m, savePolicyCmd(m.client, a.policyName, rules)
 	case "ctrl+r":
 		a.policyInput.SetValue(vaultpkg.DefaultAppRolePolicy(a.params()))
-		m.status = statusWarnStyle.Render("Reset to the default template (not saved yet).")
+		m.status = statusWarnStyle.Render(i18n.T("Reset to the default template (not saved yet)."))
 		return m, nil
 	}
 	var cmd tea.Cmd
@@ -432,12 +441,12 @@ func (m Model) updatePolicy(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) viewPolicy() string {
 	a := m.approle
-	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render("policy › "+a.policyName)
-	note := helpStyle.Render("Existing policy loaded from Vault — saving replaces it.")
+	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render(i18n.T("policy")+" › "+a.policyName)
+	note := helpStyle.Render(i18n.T("Existing policy loaded from Vault — saving replaces it."))
 	if a.policyNew {
-		note = statusWarnStyle.Render("Policy doesn't exist yet — starting from the default ESO template. Review the paths before saving.")
+		note = statusWarnStyle.Render(i18n.T("Policy doesn't exist yet — starting from the default ESO template. Review the paths before saving."))
 	}
-	help := helpStyle.Render("ctrl+s save • ctrl+r reset to default template • esc cancel")
+	help := helpStyle.Render(i18n.T("ctrl+s save • ctrl+r reset to default template • esc cancel"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, note, a.policyInput.View(), help)
 }
 
@@ -453,13 +462,13 @@ func (m Model) updateAppRoleSave(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		mount, path, ok := vaultpkg.SplitKVPath(m.mounts, a.saveInput.Value())
 		if !ok {
-			m.status = statusWarnStyle.Render("Enter <kv-v2-mount>/<path>, e.g. " + a.params().KVMount + "/approle — the mount must be an existing KV v2 engine.")
+			m.status = statusWarnStyle.Render(i18n.T("Enter <kv-v2-mount>/<path>, e.g. %s/approle — the mount must be an existing KV v2 engine.", a.params().KVMount))
 			return m, nil
 		}
 		a.saveInput.Blur()
 		m.status = ""
 		m.err = nil
-		m.confirmMessage = fmt.Sprintf(
+		m.confirmMessage = i18n.T(
 			"Write %s and %s to \"%s/%s\"?\nStored as a new version; any other keys already in that secret are kept.",
 			vaultpkg.AppRoleKVKeyRoleID, vaultpkg.AppRoleKVKeySecretID, mount, path)
 		m.confirmDanger = false
@@ -475,17 +484,17 @@ func (m Model) updateAppRoleSave(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) viewAppRoleSave() string {
-	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render("AppRole manager › save to KV")
-	prompt := labelStyle.Render("Destination secret (<mount>/<path>) — folders that don't exist yet are created:") + "\n" +
+	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render(i18n.T("AppRole manager")+" › "+i18n.T("save to KV"))
+	prompt := labelStyle.Render(i18n.T("Destination secret (<mount>/<path>) — folders that don't exist yet are created:")) + "\n" +
 		m.approle.saveInput.View() + "\n" +
-		helpStyle.Render(fmt.Sprintf("keys written: %s, %s", vaultpkg.AppRoleKVKeyRoleID, vaultpkg.AppRoleKVKeySecretID))
-	help := helpStyle.Render("enter continue • esc cancel")
+		helpStyle.Render(i18n.T("keys written: %s, %s", vaultpkg.AppRoleKVKeyRoleID, vaultpkg.AppRoleKVKeySecretID))
+	help := helpStyle.Render(i18n.T("enter continue • esc cancel"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, boxStyle.Render(prompt), help)
 }
 
 func fmtTTL(seconds int) string {
 	if seconds <= 0 {
-		return "no expiry"
+		return i18n.T("no expiry")
 	}
 	d := time.Duration(seconds) * time.Second
 	if d%(24*time.Hour) == 0 {
@@ -510,37 +519,37 @@ func (m Model) handleAppRoleMsg(msg tea.Msg) (Model, tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case appRoleEnabledMsg:
 		if msg.err != nil {
-			return fail("enable approle", msg.err)
+			return fail(i18n.T("enable approle"), msg.err)
 		}
 		if msg.created {
-			ok(fmt.Sprintf("Enabled approle at auth/%s and set lease TTL to %s.", msg.p.AuthPath, msg.p.MountTTL))
+			ok(i18n.T("Enabled approle at auth/%s and set lease TTL to %s.", msg.p.AuthPath, msg.p.MountTTL))
 		} else {
-			ok(fmt.Sprintf("approle already enabled at auth/%s — lease TTL set to %s.", msg.p.AuthPath, msg.p.MountTTL))
+			ok(i18n.T("approle already enabled at auth/%s — lease TTL set to %s.", msg.p.AuthPath, msg.p.MountTTL))
 		}
 	case policyLoadedMsg:
 		if msg.err != nil {
-			return fail("load policy", msg.err)
+			return fail(i18n.T("load policy"), msg.err)
 		}
 		m.status = ""
 		m.err = nil
 		return m.openPolicyEditor(msg.name, msg.rules), nil, true
 	case policySavedMsg:
 		if msg.err != nil {
-			return fail("save policy", msg.err)
+			return fail(i18n.T("save policy"), msg.err)
 		}
-		ok("Saved policy " + msg.name + ".")
+		ok(i18n.T("Saved policy %s.", msg.name))
 	case roleWrittenMsg:
 		if msg.err != nil {
-			return fail("write role", msg.err)
+			return fail(i18n.T("write role"), msg.err)
 		}
-		ok(fmt.Sprintf("Role auth/%s/role/%s saved.", msg.p.AuthPath, msg.p.RoleName))
+		ok(i18n.T("Role auth/%s/role/%s saved.", msg.p.AuthPath, msg.p.RoleName))
 	case roleIDMsg:
 		if msg.err != nil {
 			return fail("role-id", msg.err)
 		}
 		m.approle.adoptResultsFor(msg.p)
 		m.approle.roleID = msg.roleID
-		ok("Read role-id.")
+		ok(i18n.T("Read role-id."))
 	case secretIDMsg:
 		if msg.err != nil {
 			return fail("secret-id", msg.err)
@@ -551,27 +560,27 @@ func (m Model) handleAppRoleMsg(msg tea.Msg) (Model, tea.Cmd, bool) {
 		if msg.roleID != "" {
 			m.approle.roleID = msg.roleID
 		}
-		ok("New secret-id generated — save it now, it can't be read back later.")
+		ok(i18n.T("New secret-id generated — save it now, it can't be read back later."))
 	case loginTestMsg:
 		if msg.err != nil {
 			m.approle.login = nil
-			return fail("test login", msg.err)
+			return fail(i18n.T("test login"), msg.err)
 		}
 		m.approle.login = msg.res
 		if msg.roleID != "" {
 			m.approle.roleID = msg.roleID
 		}
 		if msg.res.Revoked {
-			ok("AppRole login works.")
+			ok(i18n.T("AppRole login works."))
 		} else {
 			m.err = nil
-			m.status = statusWarnStyle.Render("AppRole login works, but the test token could not be revoked.")
+			m.status = statusWarnStyle.Render(i18n.T("AppRole login works, but the test token could not be revoked."))
 		}
 	case appRoleSavedMsg:
 		if msg.err != nil {
-			return fail("save to KV", msg.err)
+			return fail(i18n.T("save to KV"), msg.err)
 		}
-		ok(fmt.Sprintf("Saved credentials to %s/%s.", msg.mount, msg.path))
+		ok(i18n.T("Saved credentials to %s/%s.", msg.mount, msg.path))
 	default:
 		return m, nil, false
 	}
