@@ -4,3 +4,7 @@
 *.out
 .env
 .DS_Store
+
+# demo recordings
+/docs/demo/out/
+/.demo-home/
