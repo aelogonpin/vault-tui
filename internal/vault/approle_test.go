@@ -74,6 +74,9 @@ func TestAppRoleEndToEnd(t *testing.T) {
 	if again, err := EnableAppRoleAuth(ctx, client, p.AuthPath, p.MountTTL); err != nil || (created && again) {
 		t.Fatalf("second enable should be a no-op: created=%v err=%v", again, err)
 	}
+	if paths, err := ListAppRoleMounts(ctx, client); err != nil || !contains(paths, p.AuthPath) {
+		t.Fatalf("ListAppRoleMounts = %v, %v; want it to include %q", paths, err, p.AuthPath)
+	}
 	if _, err := EnableAppRoleAuth(ctx, client, "token", "1h"); err == nil {
 		t.Fatalf("enabling over a non-approle auth mount must fail")
 	}
@@ -141,4 +144,13 @@ func TestAppRoleEndToEnd(t *testing.T) {
 	if err := SaveAppRoleCredentials(ctx, client, p.KVMount, "brand/new/path", roleID, sid.SecretID); err != nil {
 		t.Errorf("saving to a new path: %v", err)
 	}
+}
+
+func contains(xs []string, x string) bool {
+	for _, v := range xs {
+		if v == x {
+			return true
+		}
+	}
+	return false
 }
