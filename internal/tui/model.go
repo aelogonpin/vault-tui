@@ -106,6 +106,7 @@ func New(client *api.Client, cfg vaultpkg.Config) Model {
 	mountList.Filter = substringFilter
 
 	entryList := list.New(nil, delegate, 0, 0)
+	entryList.Title = "Secrets"
 	entryList.SetShowStatusBar(false)
 	entryList.SetShowHelp(false)
 	entryList.Filter = substringFilter
