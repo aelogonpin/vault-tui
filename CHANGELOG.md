@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2](https://github.com/aelogonpin/vault-tui/compare/v1.5.1...v1.5.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* show a title on the browse list instead of the default "List" ([ed77487](https://github.com/aelogonpin/vault-tui/commit/ed7748713a6382ff94fff3d31e0b6961c05988fb))
+
 ## [1.5.1](https://github.com/aelogonpin/vault-tui/compare/v1.5.0...v1.5.1) (2026-12-08)
 
 
