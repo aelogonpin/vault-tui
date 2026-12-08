@@ -5,37 +5,37 @@
 
 ### Features
 
-* add non-interactive CLI mode (kv and approle subcommands) ([d7a94f2](https://github.com/aelogonpin/vault-tui/commit/d7a94f2ef9ea825bd3ec112ff1bfd8cc0dd8167f))
-* add non-interactive CLI mode (kv and approle subcommands) ([95ea37f](https://github.com/aelogonpin/vault-tui/commit/95ea37f8dd221afc57bc4a84ba31d68329f2e4c6))
+* add non-interactive CLI mode (kv and approle subcommands) ([4431b5e](https://github.com/aelogonpin/vault-tui/commit/4431b5e3cd02a5aac02a144208ac6d4a58e87855))
+* add non-interactive CLI mode (kv and approle subcommands) ([06b6915](https://github.com/aelogonpin/vault-tui/commit/06b6915f7f3dea78cd91f12d827aaf039b9575aa))
 
 ## [1.4.0](https://github.com/aelogonpin/vault-tui/compare/v1.3.0...v1.4.0) (2026-12-08)
 
 
 ### Features
 
-* add client picker to the AppRole manager ([497a77c](https://github.com/aelogonpin/vault-tui/commit/497a77c65a7321822bc4c638f726837da6b2b5e1))
-* add client picker to the AppRole manager ([b5c07ed](https://github.com/aelogonpin/vault-tui/commit/b5c07ed8dd452232d2f8f6c150a82c4915c0d3c0))
+* add client picker to the AppRole manager ([fad9845](https://github.com/aelogonpin/vault-tui/commit/fad98452a9bf2fa2df2a3ceaaac551590f63960e))
+* add client picker to the AppRole manager ([4196205](https://github.com/aelogonpin/vault-tui/commit/4196205c15d24f55229f0c1784a25e71716bf70e))
 
 ## [1.3.0](https://github.com/aelogonpin/vault-tui/compare/v1.2.0...v1.3.0) (2026-12-08)
 
 
 ### Features
 
-* add --version flag and author credit (About) ([7c142b4](https://github.com/aelogonpin/vault-tui/commit/7c142b4ddcdec066c2c9fb0a4fa900383953325d))
-* add --version flag and author credit (About) ([788ec67](https://github.com/aelogonpin/vault-tui/commit/788ec67561bae0cc2e0812abeafccf6cc8478cd4)), closes [#6](https://github.com/aelogonpin/vault-tui/issues/6)
-* add AppRole manager for ESO client setup ([5f6ce53](https://github.com/aelogonpin/vault-tui/commit/5f6ce53014296738382a00f269fce388ea25773a))
-* add AppRole manager for ESO client setup ([506c908](https://github.com/aelogonpin/vault-tui/commit/506c908eaf08c6fc05a6d10260bd2449b1119ccc))
+* add --version flag and author credit (About) ([bd5291c](https://github.com/aelogonpin/vault-tui/commit/bd5291c52041763355aba5a31bfdd68d8424c5b2))
+* add --version flag and author credit (About) ([d3a9f65](https://github.com/aelogonpin/vault-tui/commit/d3a9f6540651d947bba7526c4c819496fab9b639)), closes [#6](https://github.com/aelogonpin/vault-tui/issues/6)
+* add AppRole manager for ESO client setup ([3501839](https://github.com/aelogonpin/vault-tui/commit/3501839fcd70385c6d01442f58a998c269828d1a))
+* add AppRole manager for ESO client setup ([9f6ca57](https://github.com/aelogonpin/vault-tui/commit/9f6ca57b8184bc526736e428f2426702efe30ff3))
 
 ## [1.2.0](https://github.com/aelogonpin/vault-tui/compare/v1.1.0...v1.2.0) (2026-09-15)
 
 
 ### Features
 
-* agregar plantillas para reportes de bugs y solicitudes de características ([fd20f0e](https://github.com/aelogonpin/vault-tui/commit/fd20f0e0f922535c2a91188f242febdd05eaabc4))
+* agregar plantillas para reportes de bugs y solicitudes de características ([d31d8be](https://github.com/aelogonpin/vault-tui/commit/d31d8be21a025f8aa4ee7b3ab50e3c2b23b0b072))
 
 ## [1.1.0](https://github.com/aelogonpin/vault-tui/compare/v1.0.0...v1.1.0) (2026-09-15)
 
 
 ### Features
 
-* agregar configuración de Goreleaser y Release Please ([e3e2f27](https://github.com/aelogonpin/vault-tui/commit/e3e2f274afed5736ba64477ccde12699a734f1d0))
+* agregar configuración de Goreleaser y Release Please ([fc996bc](https://github.com/aelogonpin/vault-tui/commit/fc996bc16847e18e826b63233cb5ff7bb642b97c))
