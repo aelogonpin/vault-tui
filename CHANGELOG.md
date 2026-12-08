@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1](https://github.com/aelogonpin/vault-tui/compare/v1.5.0...v1.5.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* security hardening (Go 1.26.12, deps, debug log, OIDC callback) ([9581b3d](https://github.com/aelogonpin/vault-tui/commit/9581b3d4e572f06d0c619a517cbcb5fd03deaf48))
+* security hardening (Go 1.26.12, deps, debug log, OIDC callback) ([16216f5](https://github.com/aelogonpin/vault-tui/commit/16216f55df2c4ae693a5f8dae452063ed6b8020a))
+
 ## [1.5.0](https://github.com/aelogonpin/vault-tui/compare/v1.4.0...v1.5.0) (2026-12-08)
 
 
