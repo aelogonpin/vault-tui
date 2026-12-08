@@ -24,6 +24,11 @@ func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "q":
 		m.quitting = true
 		return m, tea.Quit
+	case "a":
+		if m.picker != nil {
+			break
+		}
+		return m.openAppRole(), nil
 	case "enter":
 		if item, ok := m.mountList.SelectedItem().(mountItem); ok {
 			if item.mount.Version != "2" {
@@ -49,7 +54,7 @@ func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) viewMounts() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + m.breadcrumb()
-	help := helpStyle.Render("↑/↓ navigate • enter select • / filter • q quit")
+	help := helpStyle.Render("↑/↓ navigate • enter select • a AppRole manager • / filter • q quit")
 	if m.picker != nil {
 		help = helpStyle.Render("enter select destination mount • esc cancel " + m.picker.kind)
 	}

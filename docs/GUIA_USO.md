@@ -165,7 +165,9 @@ Mounts (motores KV) → Explorador de carpetas/secretos → Detalle de secreto �
 
 | Pantalla | Teclas |
 |---|---|
-| Mounts | `↑/↓` moverse · `enter` abrir · `/` filtrar · `q` salir |
+| Mounts | `↑/↓` moverse · `enter` abrir · `a` gestor de AppRole · `/` filtrar · `q` salir |
+| Gestor AppRole | `tab`/`↑/↓` moverse · `enter` siguiente campo / ejecutar acción · `1`–`7` ejecutar acción · `m` mostrar/ocultar secret_id · `esc` volver |
+| Editor de política | escribir · `ctrl+s` guardar · `ctrl+r` volver a la plantilla por defecto · `esc` cancelar |
 | Explorador | `enter` abrir · `n` nuevo secreto · `N` nueva carpeta · `e` editar (nueva versión, solo secretos) · `c` copiar · `x` mover (secretos o carpetas enteras) · `r` renombrar · `d`/`D` borrar/destruir (solo secretos) · `esc`/`backspace` subir un nivel |
 | Explorador (con copia/movimiento armado) | `p` pegar en la carpeta actual · `esc` cancelar — la navegación (`enter`, subir nivel, cambiar de mount) funciona con normalidad para poder llegar a cualquier destino |
 | Detalle de secreto | `m` mostrar/ocultar valores · `e` editar · `c` copiar · `x` mover · `v` historial de versiones · `r` renombrar · `d` borrar · `D` destruir · `esc` volver |
@@ -344,6 +346,50 @@ del path viejo. Consecuencias:
   en rojo.
 - No hay borrado recursivo de carpetas por diseño (para evitar cargarte un
   subárbol entero sin querer).
+
+### Gestor de AppRole (`a` en la pantalla de mounts)
+
+Sustituye a los pasos manuales de la guía de implantación de ESO
+(`vault auth enable approle`, `vault policy write`, `vault write .../role`,
+`role-id`, `secret-id` y el login de prueba).
+
+Solo tienes que rellenar **Client**. El resto de campos salen de ahí (se
+ven en gris) y puedes cambiarlos:
+
+| Campo | Por defecto |
+|---|---|
+| Auth path | `<cliente>` |
+| Role | `eso-<cliente>` |
+| Policy | `<cliente>` |
+| KV mount | `<cliente>` |
+| Role TTL | `2160h` (token_ttl, token_max_ttl, secret_id_ttl) |
+| Mount TTL | `2184h` (default/max lease TTL del auth) |
+
+Las acciones están en el orden de la guía, así que para un cliente nuevo
+las vas haciendo de arriba abajo como un asistente. Para el día a día puedes
+lanzar solo la que necesites (por ejemplo, la **5** para renovar el secret-id):
+
+1. **Activar el auth AppRole y ajustar el TTL**: monta `approle` en el path
+   si no existe (si ya hay otro tipo de auth en ese path, da error) y ajusta el TTL.
+2. **Crear / editar la política**: abre la política si ya existe. Si no,
+   carga la plantilla ESO por defecto con los nombres del cliente. Revísala
+   y guárdala con `ctrl+s`.
+3. **Crear / actualizar el rol**: lo asocia a la política, con usos ilimitados del secret-id.
+4. **Ver el role-id**.
+5. **Generar un secret-id nuevo**: lee también el role-id. Los secret-id
+   anteriores siguen valiendo hasta que caducan. Vault no lo vuelve a
+   mostrar, así que guárdalo antes de salir. Sale enmascarado; `m` lo muestra.
+6. **Probar el login**: hace el login con role-id + secret-id en un cliente
+   aparte (tu sesión no cambia), muestra las políticas y el TTL del token y
+   después **revoca ese token de prueba**.
+7. **Guardar role-id + secret-id en KV…**: no se guarda nada
+   automáticamente. Tú eliges la ruta `<mount>/<path>` (sugerencia:
+   `<kv>/sistemas/approle`). Se escriben `VAULT-ROLE-ID` y
+   `VAULT-ROLE-SECRET` como nueva versión, sin tocar las demás claves.
+
+Todas las escrituras piden confirmación. Necesitas un token con permisos
+sobre `sys/auth`, `sys/policies/acl` y el auth mount (normalmente uno de
+administración).
 
 ---
 
