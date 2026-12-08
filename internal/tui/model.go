@@ -24,6 +24,9 @@ const (
 	screenEditor
 	screenRename
 	screenConfirm
+	screenAppRole
+	screenPolicy
+	screenAppRoleSave
 )
 
 // Model is the root Bubble Tea model for the application.
@@ -81,6 +84,9 @@ type Model struct {
 	confirmDanger  bool
 	confirmAction  tea.Cmd
 	confirmBack    screen
+
+	// AppRole manager (policy, role, role-id/secret-id, test login)
+	approle approleModel
 }
 
 // New builds the root model. client must already be authenticated.
@@ -124,6 +130,7 @@ func New(client *api.Client, cfg vaultpkg.Config) Model {
 		versionList:  versionList,
 		newNameInput: newNameInput,
 		renameInput:  renameInput,
+		approle:      newApproleModel(),
 	}
 }
 
@@ -148,6 +155,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.mountList.SetSize(listW, listH)
 		m.entryList.SetSize(listW, listH)
 		m.versionList.SetSize(listW, listH)
+		m.sizePolicyEditor()
 		return m, nil
 
 	case mountsLoadedMsg:
@@ -310,6 +318,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.loadingEntries = true
 		return m, loadEntriesCmd(m.client, m.currentMount, m.currentPath)
 
+	case appRoleEnabledMsg, policyLoadedMsg, policySavedMsg, roleWrittenMsg, roleIDMsg, secretIDMsg, loginTestMsg, appRoleSavedMsg:
+		if mm, cmd, handled := m.handleAppRoleMsg(msg); handled {
+			if mm.err != nil {
+				log.Printf("approle: %v", mm.err)
+			}
+			return mm, cmd
+		}
+
 	case tea.KeyMsg:
 		log.Printf("key=%q screen=%d", msg.String(), m.screen)
 		return m.handleKey(msg)
@@ -352,6 +368,15 @@ func (m Model) forwardToActive(msg tea.Msg) (tea.Model, tea.Cmd) {
 				row.val, cmd = row.val.Update(msg)
 			}
 		}
+	case screenAppRole:
+		if m.approle.onField() {
+			f := m.approle.focus
+			m.approle.inputs[f], cmd = m.approle.inputs[f].Update(msg)
+		}
+	case screenPolicy:
+		m.approle.policyInput, cmd = m.approle.policyInput.Update(msg)
+	case screenAppRoleSave:
+		m.approle.saveInput, cmd = m.approle.saveInput.Update(msg)
 	}
 	return m, cmd
 }
@@ -372,6 +397,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateRename(msg)
 	case screenConfirm:
 		return m.updateConfirm(msg)
+	case screenAppRole:
+		return m.updateAppRole(msg)
+	case screenPolicy:
+		return m.updatePolicy(msg)
+	case screenAppRoleSave:
+		return m.updateAppRoleSave(msg)
 	}
 	return m, nil
 }
@@ -397,6 +428,12 @@ func (m Model) View() string {
 		body = m.viewRename()
 	case screenConfirm:
 		body = m.viewConfirm()
+	case screenAppRole:
+		body = m.viewAppRole()
+	case screenPolicy:
+		body = m.viewPolicy()
+	case screenAppRoleSave:
+		body = m.viewAppRoleSave()
 	}
 
 	var footer string

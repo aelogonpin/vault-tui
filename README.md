@@ -92,7 +92,9 @@ cached back to `~/.vault-token`.
 
 | Screen         | Keys                                                                 |
 |----------------|-----------------------------------------------------------------------|
-| Mounts         | `↑/↓` navigate • `enter` open • `/` filter • `q` quit                |
+| Mounts         | `↑/↓` navigate • `enter` open • `a` AppRole manager • `/` filter • `q` quit |
+| AppRole manager | `tab`/`↑/↓` move • `enter` next field / run action • `1`–`7` run action • `m` show/hide secret_id • `esc` back |
+| Policy editor  | type to edit • `ctrl+s` save • `ctrl+r` reset to the default template • `esc` cancel |
 | Browse         | `enter` open • `n` new secret • `N` new folder • `e` edit (new version, secrets only) • `c` copy • `x` move (secrets or whole folders) • `r` rename • `d`/`D` soft-delete/destroy (secrets only) • `esc`/`backspace` up a level |
 | Browse (copy/move armed) | `p` paste into current folder • `esc` cancel — navigation keys (`enter`, `backspace`/`h`, even switching mounts) work as normal so you can reach any destination |
 | Secret view    | `m` show/hide values • `e` edit • `c` copy • `x` move • `v` version history • `r` rename • `d` soft-delete • `D` destroy • `esc` back |
@@ -171,6 +173,51 @@ folder is selected, since editing/deleting only apply to secrets. `r`
   delete" and behaves like any other secret — delete it once you've added
   a real one, or leave it, it's harmless either way.
 
+## AppRole manager (`a` on the mounts screen)
+
+Sets up and maintains a client's AppRole for External Secrets Operator,
+replacing the manual `vault auth enable` / `vault policy write` /
+`vault write .../secret-id` steps. Fill in the **Client** name; every other
+field defaults from it (shown as greyed placeholders) and can be
+overridden:
+
+| Field     | Default           |
+|-----------|-------------------|
+| Auth path | `<client>`        |
+| Role      | `eso-<client>`    |
+| Policy    | `<client>`        |
+| KV mount  | `<client>`        |
+| Role TTL  | `2160h` (token_ttl, token_max_ttl, secret_id_ttl) |
+| Mount TTL | `2184h` (auth mount default/max lease TTL) |
+
+Actions run top to bottom as a wizard for a new client, or one at a time
+(e.g. only **5** when a secret-id needs renewing):
+
+1. **Enable AppRole auth + tune TTL**: mounts `approle` at the auth path
+   if it isn't there yet (a different auth type at that path is an error),
+   then sets its lease TTLs.
+2. **Create / edit policy**: opens the existing policy, or the default
+   ESO template (login, `<kv>/data/*`, secret-id self-service, GitLab
+   plugin paths) when it doesn't exist. Review it, then `ctrl+s` saves.
+3. **Create / update role**: bound to the policy, unlimited secret-id uses.
+4. **Show role-id**.
+5. **Generate new secret-id**: also reads the role-id. Older secret-ids
+   stay valid until they expire. Vault can't return a secret-id later, so
+   save or copy it before you leave. It's masked until you press `m`.
+6. **Test login**: logs in with role-id + secret-id on a separate client
+   (your session is untouched), shows the token's policies and TTL, then
+   **revokes the test token** so the check doesn't leave a 90-day token
+   behind.
+7. **Save role-id + secret-id to KV…**: nothing is saved automatically.
+   You choose the destination `<mount>/<path>` (suggested:
+   `<kv>/sistemas/approle`). It writes `VAULT-ROLE-ID` and
+   `VAULT-ROLE-SECRET` as a new version, keeping any other keys already in
+   that secret.
+
+Every write goes through a confirmation prompt. Your token needs
+permissions on `sys/auth`, `sys/policies/acl` and the auth mount
+(usually an admin token).
+
 ## Project layout
 
 ```
@@ -180,10 +227,12 @@ internal/vault/
   client.go                Vault API client construction + token caching
   oidc.go                  browser-based OIDC login flow
   kv.go                    KV v2 operations: list, read, write, delete, rename
+  approle.go               AppRole: enable auth, policy template, role, role-id/secret-id, test login
 internal/tui/
   model.go                 root Bubble Tea model, screen state machine
   mounts.go / browse.go / secret.go   read/navigate screens
   editor.go / newname.go / rename.go / confirm.go   write/mutate screens
+  approle.go               AppRole manager, policy editor and save-to-KV prompt
   items.go                 list.Item wrappers for mounts/entries/versions
   messages.go               tea.Cmd constructors + result message types
   styles.go                 lipgloss styles
