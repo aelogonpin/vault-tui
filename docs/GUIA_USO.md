@@ -3,7 +3,14 @@
 TUI interactiva para explorar y gestionar secretos en motores **KV v2** de
 HashiCorp Vault: navegar carpetas, ver un secreto y su historial de
 versiones, crear secretos, guardar ediciones como nueva versión, renombrar
-secretos/carpetas y borrar (soft-delete o destrucción permanente).
+secretos/carpetas y borrar (soft-delete o destrucción permanente). También
+da de alta AppRoles para External Secrets Operator, y todo se puede hacer
+además desde la línea de comandos.
+
+![vault-tui: navegar secretos, mostrar valores, historial y editor](images/tui.gif)
+
+> Las capturas y grabaciones usan un `vault server -dev` desechable con
+> datos inventados. Se generan con [`demo/record.sh`](demo/record.sh).
 
 ---
 
@@ -349,6 +356,8 @@ del path viejo. Consecuencias:
 
 ### Gestor de AppRole (`a` en la pantalla de mounts)
 
+![Gestor de AppRole](images/approle.gif)
+
 Sustituye a los pasos manuales del alta de un AppRole para ESO
 (`vault auth enable approle`, `vault policy write`, `vault write .../role`,
 `role-id`, `secret-id` y el login de prueba).
@@ -401,6 +410,8 @@ administración).
 ---
 
 ## Modo línea de comandos (sin TUI)
+
+![Comandos approle y kv](images/cli.gif)
 
 Todo lo que hace la TUI se puede hacer también de un tirón desde la
 terminal, para scripts, pipelines o simplemente para ir más rápido. Es el
