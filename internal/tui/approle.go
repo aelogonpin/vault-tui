@@ -451,7 +451,7 @@ func (m Model) updateAppRoleSave(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.screen = screenAppRole
 		return m, nil
 	case "enter":
-		mount, path, ok := splitKVPath(m.mounts, a.saveInput.Value())
+		mount, path, ok := vaultpkg.SplitKVPath(m.mounts, a.saveInput.Value())
 		if !ok {
 			m.status = statusWarnStyle.Render("Enter <kv-v2-mount>/<path>, e.g. " + a.params().KVMount + "/sistemas/approle — the mount must be an existing KV v2 engine.")
 			return m, nil
@@ -481,33 +481,6 @@ func (m Model) viewAppRoleSave() string {
 		helpStyle.Render(fmt.Sprintf("keys written: %s, %s", vaultpkg.AppRoleKVKeyRoleID, vaultpkg.AppRoleKVKeySecretID))
 	help := helpStyle.Render("enter continue • esc cancel")
 	return lipgloss.JoinVertical(lipgloss.Left, title, boxStyle.Render(prompt), help)
-}
-
-// splitKVPath splits "mount/some/path" into the longest matching KV v2
-// mount and the path inside it.
-func splitKVPath(mounts []vaultpkg.Mount, full string) (mount, path string, ok bool) {
-	full = strings.Trim(strings.TrimSpace(full), "/")
-	best := ""
-	for _, mt := range mounts {
-		if mt.Version != "2" {
-			continue
-		}
-		mp := strings.Trim(mt.Path, "/")
-		if mp == "" || !strings.HasPrefix(full, mp+"/") {
-			continue
-		}
-		if len(mp) > len(best) {
-			best = mp
-		}
-	}
-	if best == "" {
-		return "", "", false
-	}
-	path = strings.Trim(strings.TrimPrefix(full, best+"/"), "/")
-	if path == "" {
-		return "", "", false
-	}
-	return best, path, true
 }
 
 func fmtTTL(seconds int) string {
