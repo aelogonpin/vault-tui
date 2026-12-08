@@ -37,7 +37,12 @@ func writeCachedToken(token string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(token), 0o600)
+	if err := os.WriteFile(path, []byte(token), 0o600); err != nil {
+		return err
+	}
+	// WriteFile only applies the mode when it creates the file; tighten a
+	// pre-existing ~/.vault-token that was readable by others.
+	return os.Chmod(path, 0o600)
 }
 
 // NewClient builds a Vault API client from cfg, layered on top of whatever
