@@ -2,13 +2,13 @@ package tui
 
 import (
 	"encoding/json"
-	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	vaultpkg "vault-tui/internal/vault"
 )
 
 const (
@@ -66,48 +66,9 @@ func newEditorModel(targetPath string, data map[string]interface{}) editorModel 
 	return e
 }
 
-// looksLikeJSON reports whether s would itself be reinterpreted as
-// something other than a plain string by parseValue.
-func looksLikeJSON(s string) bool {
-	var v interface{}
-	return json.Unmarshal([]byte(s), &v) == nil
-}
-
-// toDisplayString renders a stored secret value for editing. Vault KV
-// values are usually strings but the API allows any JSON scalar/object;
-// non-string values are rendered as their JSON text so they round-trip
-// through parseValue exactly. A string value that happens to already look
-// like JSON (e.g. a secret whose literal value is "12345" or "true") is
-// quoted on display for the same reason — otherwise saving without any
-// edits would silently turn it into a number/bool.
-func toDisplayString(v interface{}) string {
-	if s, ok := v.(string); ok {
-		if looksLikeJSON(s) {
-			if q, err := json.Marshal(s); err == nil {
-				return string(q)
-			}
-		}
-		return s
-	}
-	if b, err := json.Marshal(v); err == nil {
-		return string(b)
-	}
-	return fmt.Sprintf("%v", v)
-}
-
-// parseValue turns editor input back into a Vault secret value. If it
-// parses as JSON (a number, bool, null, quoted string, object, or array)
-// that's what gets stored; otherwise the raw text is stored as-is. This
-// means ordinary text (passwords, tokens, URLs...) round-trips unchanged,
-// while typing real JSON — or wrapping a JSON-looking value in "quotes" to
-// force it to stay a string — is also honored.
-func parseValue(s string) interface{} {
-	var decoded interface{}
-	if err := json.Unmarshal([]byte(s), &decoded); err == nil {
-		return decoded
-	}
-	return s
-}
+func looksLikeJSON(s string) bool          { return vaultpkg.LooksLikeJSON(s) }
+func toDisplayString(v interface{}) string { return vaultpkg.DisplayValue(v) }
+func parseValue(s string) interface{}      { return vaultpkg.ParseValue(s) }
 
 type valueKind int
 
