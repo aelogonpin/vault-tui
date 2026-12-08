@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/aelogonpin/vault-tui/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+
+### Features
+
+* add non-interactive CLI mode (kv and approle subcommands) ([d7a94f2](https://github.com/aelogonpin/vault-tui/commit/d7a94f2ef9ea825bd3ec112ff1bfd8cc0dd8167f))
+* add non-interactive CLI mode (kv and approle subcommands) ([95ea37f](https://github.com/aelogonpin/vault-tui/commit/95ea37f8dd221afc57bc4a84ba31d68329f2e4c6))
+
 ## [1.4.0](https://github.com/aelogonpin/vault-tui/compare/v1.3.0...v1.4.0) (2026-12-08)
 
 
