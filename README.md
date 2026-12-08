@@ -156,10 +156,10 @@ policy. As in the TUI, credentials are only saved to KV when you give
 
 ```sh
 # New client, end to end
-vault-tui approle setup --client acme --save-to acme/sistemas/approle
+vault-tui approle setup --client acme --save-to acme/approle
 
 # Renew the secret-id, check it, store it
-vault-tui approle secret-id --client acme --test --save-to acme/sistemas/approle
+vault-tui approle secret-id --client acme --test --save-to acme/approle
 
 # Review the policy before applying it
 vault-tui approle policy --client acme --print > acme.hcl
@@ -189,8 +189,8 @@ existing destination without `--force`. A folder can't be copied or moved
 into itself. There's no folder delete/destroy. `destroy` needs `--yes`.
 
 ```sh
-vault-tui kv ls acme/sistemas/
-vault-tui kv get acme/sistemas/approle --field VAULT-ROLE-ID
+vault-tui kv ls acme/apps/
+vault-tui kv get acme/approle --field VAULT-ROLE-ID
 vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
 vault-tui kv mv acme/old-folder/ other-client/imported/
 ```
@@ -284,8 +284,7 @@ Actions run top to bottom as a wizard for a new client, or one at a time
    if it isn't there yet (a different auth type at that path is an error),
    then sets its lease TTLs.
 2. **Create / edit policy**: opens the existing policy, or the default
-   ESO template (login, `<kv>/data/*`, secret-id self-service, GitLab
-   plugin paths) when it doesn't exist. Review it, then `ctrl+s` saves.
+   ESO template (login, `<kv>/data/*`, secret-id self-service) when it doesn't exist. Review it, then `ctrl+s` saves.
 3. **Create / update role**: bound to the policy, unlimited secret-id uses.
 4. **Show role-id**.
 5. **Generate new secret-id**: also reads the role-id. Older secret-ids
@@ -297,7 +296,7 @@ Actions run top to bottom as a wizard for a new client, or one at a time
    behind.
 7. **Save role-id + secret-id to KV…**: nothing is saved automatically.
    You choose the destination `<mount>/<path>` (suggested:
-   `<kv>/sistemas/approle`). It writes `VAULT-ROLE-ID` and
+   `<kv>/approle`). It writes `VAULT-ROLE-ID` and
    `VAULT-ROLE-SECRET` as a new version, keeping any other keys already in
    that secret.
 

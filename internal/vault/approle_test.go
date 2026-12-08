@@ -10,10 +10,10 @@ import (
 )
 
 func TestAppRoleParamsResolvedDefaults(t *testing.T) {
-	p := AppRoleParams{Client: " /vaultwarden/ "}.Resolved()
+	p := AppRoleParams{Client: " /acme/ "}.Resolved()
 	want := AppRoleParams{
-		Client: "vaultwarden", AuthPath: "vaultwarden", RoleName: "eso-vaultwarden",
-		PolicyName: "vaultwarden", KVMount: "vaultwarden", TTL: "2160h", MountTTL: "2184h",
+		Client: "acme", AuthPath: "acme", RoleName: "eso-acme",
+		PolicyName: "acme", KVMount: "acme", TTL: "2160h", MountTTL: "2184h",
 	}
 	if p != want {
 		t.Fatalf("Resolved() = %+v, want %+v", p, want)
@@ -33,8 +33,6 @@ func TestDefaultAppRolePolicyUsesParams(t *testing.T) {
 		`path "auth/acme-auth/role/eso-acme/secret-id"`,
 		`path "auth/acme-auth/role/eso-acme/secret-id-accessor/*"`,
 		`path "auth/acme-auth/secret-id-accessor/destroy"`,
-		`path "gitlab/roles/argocd-acme"`,
-		`path "gitlab/token/argocd-acme"`,
 	} {
 		if !strings.Contains(hcl, want) {
 			t.Errorf("policy missing %s\n%s", want, hcl)
@@ -128,13 +126,13 @@ func TestAppRoleEndToEnd(t *testing.T) {
 	}
 
 	// Saving keeps unrelated keys.
-	if _, err := WriteSecret(ctx, client, p.KVMount, "sistemas/approle", map[string]interface{}{"other": "keep"}); err != nil {
+	if _, err := WriteSecret(ctx, client, p.KVMount, "approle", map[string]interface{}{"other": "keep"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveAppRoleCredentials(ctx, client, p.KVMount, "sistemas/approle", roleID, sid.SecretID); err != nil {
+	if err := SaveAppRoleCredentials(ctx, client, p.KVMount, "approle", roleID, sid.SecretID); err != nil {
 		t.Fatal(err)
 	}
-	s, err := ReadSecret(ctx, client, p.KVMount, "sistemas/approle", 0)
+	s, err := ReadSecret(ctx, client, p.KVMount, "approle", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
