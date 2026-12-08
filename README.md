@@ -47,6 +47,7 @@ Or set environment variables instead of flags:
 | `--addr`       | `VAULT_ADDR`        | —         | required                                 |
 | `--namespace`  | `VAULT_NAMESPACE`   | —         | Vault Enterprise only                    |
 | `--auth-method`| `VAULT_AUTH_METHOD` | `oidc`    | `oidc`, `token`, `userpass`, or `ldap`   |
+| `--version`    | —                   | —         | print version, author and repo URL, then exit |
 | `--debug-log`  | `VAULT_TUI_DEBUG_LOG` | —       | write debug logs (key events, filter results, operation errors) to this file — the TUI occupies the terminal, so this is the only way to see log output while it's running |
 
 ### `--auth-method=oidc` (default)

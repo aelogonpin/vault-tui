@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"runtime/debug"
 	"strconv"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -14,6 +15,32 @@ import (
 	"vault-tui/internal/tui"
 	"vault-tui/internal/vault"
 )
+
+// Set at release time by GoReleaser (-ldflags -X); see .config/goreleaser.yaml.
+var (
+	version = "dev"
+	commit  = ""
+)
+
+const (
+	author  = "Eloy González De Eiris Pineda"
+	repoURL = "https://github.com/aelogonpin/vault-tui"
+)
+
+// versionString reports the release version, falling back to the module
+// version `go install` records, then to "dev" for local builds.
+func versionString() string {
+	v := version
+	if v == "dev" {
+		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+			v = bi.Main.Version
+		}
+	}
+	if commit != "" {
+		v += " (" + commit + ")"
+	}
+	return v
+}
 
 func main() {
 	var cfg vault.Config
@@ -29,7 +56,14 @@ func main() {
 	flag.StringVar(&cfg.UserpassMount, "userpass-mount", envOr("VAULT_USERPASS_MOUNT", "userpass"), "auth mount path for the userpass method (env VAULT_USERPASS_MOUNT)")
 	flag.StringVar(&cfg.LDAPMount, "ldap-mount", envOr("VAULT_LDAP_MOUNT", "ldap"), "auth mount path for the LDAP method (env VAULT_LDAP_MOUNT)")
 	debugLog := flag.String("debug-log", os.Getenv("VAULT_TUI_DEBUG_LOG"), "write debug logs to this file (env VAULT_TUI_DEBUG_LOG); the TUI occupies the terminal so this is the only way to see log output while it runs")
+	showVersion := flag.Bool("version", false, "print version and author, then exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("vault-tui %s\nby %s\n%s\n", versionString(), author, repoURL)
+		return
+	}
+	tui.SetAbout(fmt.Sprintf("vault-tui %s · by %s · %s", versionString(), author, repoURL))
 
 	if err := run(cfg, *debugLog); err != nil {
 		fmt.Fprintln(os.Stderr, "vault-tui:", err)

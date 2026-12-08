@@ -53,5 +53,15 @@ func (m Model) viewMounts() string {
 	if m.picker != nil {
 		help = helpStyle.Render("enter select destination mount • esc cancel " + m.picker.kind)
 	}
+	if aboutLine != "" {
+		help = lipgloss.JoinVertical(lipgloss.Left, help, aboutStyle.Render(aboutLine))
+	}
 	return lipgloss.JoinVertical(lipgloss.Left, title, m.mountList.View(), help)
 }
+
+// aboutLine is the version/author credit shown under the mounts list; set
+// once at startup by main via SetAbout.
+var aboutLine string
+
+// SetAbout sets the version/author line shown on the mounts screen.
+func SetAbout(s string) { aboutLine = s }
