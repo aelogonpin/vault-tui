@@ -236,13 +236,13 @@ func TestCLIEndToEnd(t *testing.T) {
 
 	// --- approle
 	var setup result
-	if err := json.Unmarshal([]byte(ok("approle", "setup", "--client", "clia", "--save-to", "clia/sistemas/approle", "--json")), &setup); err != nil {
+	if err := json.Unmarshal([]byte(ok("approle", "setup", "--client", "clia", "--save-to", "clia/approle", "--json")), &setup); err != nil {
 		t.Fatal(err)
 	}
-	if setup.RoleID == "" || setup.SecretID == "" || setup.Login == nil || !setup.Login.Revoked || setup.SavedTo != "clia/sistemas/approle" {
+	if setup.RoleID == "" || setup.SecretID == "" || setup.Login == nil || !setup.Login.Revoked || setup.SavedTo != "clia/approle" {
 		t.Fatalf("setup result: %+v", setup)
 	}
-	if out := ok("kv", "get", "clia/sistemas/approle", "--field", vault.AppRoleKVKeySecretID); out != setup.SecretID+"\n" {
+	if out := ok("kv", "get", "clia/approle", "--field", vault.AppRoleKVKeySecretID); out != setup.SecretID+"\n" {
 		t.Fatalf("saved secret-id = %q", out)
 	}
 

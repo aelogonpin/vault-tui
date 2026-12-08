@@ -14,8 +14,8 @@ import (
 )
 
 // The AppRole manager is a single screen with a parameter form on top and
-// a list of actions below. The actions are ordered like the manual setup
-// guide (enable auth → policy → role → role-id → secret-id → test → save),
+// a list of actions below. The actions follow the natural setup order
+// (enable auth → policy → role → role-id → secret-id → test → save),
 // so going top to bottom works as a wizard, but each one also runs on its
 // own — e.g. just "generate new secret-id" when a client's one expired.
 
@@ -92,7 +92,7 @@ func newApproleModel() approleModel {
 		ti.Prompt = ""
 		a.inputs[i] = ti
 	}
-	a.inputs[fieldClient].Placeholder = "client name, e.g. vaultwarden"
+	a.inputs[fieldClient].Placeholder = "client name, e.g. acme"
 	a.inputs[fieldClient].Focus()
 	a.refreshPlaceholders()
 
@@ -295,7 +295,7 @@ func (m Model) runAppRoleAction(action int) (tea.Model, tea.Cmd) {
 			m.status = statusWarnStyle.Render("Get the role-id (action 4) and generate a secret-id (action 5) for this role first.")
 			return m, nil
 		}
-		a.saveInput.SetValue(p.KVMount + "/sistemas/approle")
+		a.saveInput.SetValue(p.KVMount + "/approle")
 		a.saveInput.CursorEnd()
 		a.saveInput.Focus()
 		m.screen = screenAppRoleSave
@@ -453,7 +453,7 @@ func (m Model) updateAppRoleSave(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		mount, path, ok := vaultpkg.SplitKVPath(m.mounts, a.saveInput.Value())
 		if !ok {
-			m.status = statusWarnStyle.Render("Enter <kv-v2-mount>/<path>, e.g. " + a.params().KVMount + "/sistemas/approle — the mount must be an existing KV v2 engine.")
+			m.status = statusWarnStyle.Render("Enter <kv-v2-mount>/<path>, e.g. " + a.params().KVMount + "/approle — the mount must be an existing KV v2 engine.")
 			return m, nil
 		}
 		a.saveInput.Blur()

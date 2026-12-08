@@ -112,12 +112,12 @@ func TestAppRoleSaveFlow(t *testing.T) {
 	if m.screen != screenAppRoleSave {
 		t.Fatalf("expected save prompt, got %v", m.screen)
 	}
-	if v := m.approle.saveInput.Value(); v != "acme/sistemas/approle" {
+	if v := m.approle.saveInput.Value(); v != "acme/approle" {
 		t.Fatalf("suggested path = %q", v)
 	}
 	m = mustUpdate(m, key("enter"))
-	if m.screen != screenConfirm || !strings.Contains(m.confirmMessage, "acme/sistemas/approle") {
-		t.Fatalf("expected confirm for acme/sistemas/approle, got screen=%v msg=%q", m.screen, m.confirmMessage)
+	if m.screen != screenConfirm || !strings.Contains(m.confirmMessage, "acme/approle") {
+		t.Fatalf("expected confirm for acme/approle, got screen=%v msg=%q", m.screen, m.confirmMessage)
 	}
 	m = mustUpdate(m, key("esc"))
 	if m.screen != screenAppRole {
@@ -166,7 +166,7 @@ func TestSplitKVPath(t *testing.T) {
 		in, mount, path string
 		ok              bool
 	}{
-		{"acme/sistemas/approle", "acme", "sistemas/approle", true},
+		{"acme/eso/approle", "acme", "eso/approle", true},
 		{"/acme/nested/x/", "acme/nested", "x", true},
 		{"old/x", "", "", false},  // KV v1
 		{"acme", "", "", false},   // no path
