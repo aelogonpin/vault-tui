@@ -116,6 +116,85 @@ valid for whatever's currently selected — `e`/`d`/`D` disappear when a
 folder is selected, since editing/deleting only apply to secrets. `r`
 (rename) shows for both.
 
+## Command-line mode (no TUI)
+
+Everything the TUI does can also be run in one shot, for scripts, CI or
+just to go faster. It's the same binary, with two command groups that take
+the same connection/login flags as the TUI (`--addr`, `--auth-method`,
+`--token`, ... or their `VAULT_*` env vars) and reuse the cached
+`~/.vault-token`:
+
+```sh
+vault-tui approle <command> [flags]   # AppRole / ESO setup
+vault-tui kv <command> [flags] <args> # secrets
+```
+
+Results go to stdout (add `--json` for machine-readable output); progress
+(`✓ ...`) and errors go to stderr. Exit codes: `0` OK, `1` error, `2` bad
+usage. `vault-tui <group> -h` and `vault-tui <group> <command> -h` list
+every flag. Flags can go before or after the paths.
+
+### `vault-tui approle`
+
+| Command | What it does |
+|---|---|
+| `setup` | Everything at once: enable auth + TTL, policy, role, role-id, new secret-id, test login. `--save-to <mount>/<path>` also stores the credentials. |
+| `enable` | Enable the approle auth method (if missing) and tune its lease TTL |
+| `policy` | Write the policy from the default ESO template or `--policy-file`. `--print` only shows it. |
+| `role` | Create or update the role |
+| `role-id` | Print the role-id |
+| `secret-id` | Generate a new secret-id (`--test`, `--save-to`) |
+| `test` | Log in with `--role-id` (default: read from the role) and the secret-id in `VAULT_SECRET_ID` (or `--secret-id`), show the token, revoke it |
+| `clients` | List KV v2 engines and approle auth methods |
+
+`--client` is required (except for `clients`). `--auth-path`, `--role`,
+`--policy`, `--kv-mount`, `--ttl` and `--mount-ttl` override the defaults,
+same as the TUI form. An existing policy is **kept** unless you pass
+`--overwrite-policy`, so re-running `setup` never clobbers a customised
+policy. As in the TUI, credentials are only saved to KV when you give
+`--save-to`.
+
+```sh
+# New client, end to end
+vault-tui approle setup --client acme --save-to acme/sistemas/approle
+
+# Renew the secret-id, check it, store it
+vault-tui approle secret-id --client acme --test --save-to acme/sistemas/approle
+
+# Review the policy before applying it
+vault-tui approle policy --client acme --print > acme.hcl
+vault-tui approle policy --client acme --policy-file acme.hcl --overwrite-policy
+```
+
+### `vault-tui kv`
+
+Paths are `<mount>/<path>`. A trailing `/` means a folder.
+
+| Command | What it does |
+|---|---|
+| `mounts` | List KV engines |
+| `ls <mount>[/<folder>/]` | List a folder |
+| `get <path>` | Show a secret. `--version N`, and `--field KEY` prints just that raw value |
+| `put <path> k=v ...` | Write a new version. `k=@file` reads a file. `--merge` keeps the other keys (default: replace, like the TUI editor). Values are parsed as JSON when possible, the same as in the editor. |
+| `versions <path>` | Version history |
+| `mkdir <folder>` | Empty folder (writes a `.keep` placeholder) |
+| `rename <path> <new-name>` | Rename a secret, or a folder with a trailing `/`. Only the last segment changes. |
+| `cp <src> <dst-folder>` | Copy a secret or a whole folder (`src/`) into a folder, keeping its name. Works across mounts. |
+| `mv <src> <dst-folder>` | Same as `cp`, then remove the source (only after every copy succeeded) |
+| `delete <path>` | Soft-delete the latest version |
+| `destroy <path> --yes` | Permanently remove a secret and all its versions |
+
+The safety rules match the TUI. `rename`/`cp`/`mv` refuse to overwrite an
+existing destination without `--force`. A folder can't be copied or moved
+into itself. There's no folder delete/destroy. `destroy` needs `--yes`.
+
+```sh
+vault-tui kv ls acme/sistemas/
+vault-tui kv get acme/sistemas/approle --field VAULT-ROLE-ID
+vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
+vault-tui kv mv acme/old-folder/ other-client/imported/
+```
+
 ## Notable design decisions / limitations
 
 - **Only KV v2 mounts are supported.** KV v1 mounts show up in the mount
@@ -236,6 +315,9 @@ internal/vault/
   oidc.go                  browser-based OIDC login flow
   kv.go                    KV v2 operations: list, read, write, delete, rename
   approle.go               AppRole: enable auth, policy template, role, role-id/secret-id, test login
+internal/cli/
+  conn.go                  shared connection/login flags
+  approle.go / kv.go       non-interactive `approle` and `kv` subcommands
 internal/tui/
   model.go                 root Bubble Tea model, screen state machine
   mounts.go / browse.go / secret.go   read/navigate screens

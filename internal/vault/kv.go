@@ -324,3 +324,30 @@ func MoveFolder(ctx context.Context, client *api.Client, srcMount, srcPrefix, ds
 func RenameFolder(ctx context.Context, client *api.Client, mount, oldPrefix, newPrefix string) error {
 	return MoveFolder(ctx, client, mount, oldPrefix, mount, newPrefix)
 }
+
+// SplitKVPath splits "mount/some/path" into the longest matching KV v2
+// mount and the path inside it.
+func SplitKVPath(mounts []Mount, full string) (mount, path string, ok bool) {
+	full = strings.Trim(strings.TrimSpace(full), "/")
+	best := ""
+	for _, mt := range mounts {
+		if mt.Version != "2" {
+			continue
+		}
+		mp := strings.Trim(mt.Path, "/")
+		if mp == "" || !strings.HasPrefix(full, mp+"/") {
+			continue
+		}
+		if len(mp) > len(best) {
+			best = mp
+		}
+	}
+	if best == "" {
+		return "", "", false
+	}
+	path = strings.Trim(strings.TrimPrefix(full, best+"/"), "/")
+	if path == "" {
+		return "", "", false
+	}
+	return best, path, true
+}

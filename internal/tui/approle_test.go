@@ -173,9 +173,9 @@ func TestSplitKVPath(t *testing.T) {
 		{"nope/x", "", "", false}, // unknown mount
 	}
 	for _, c := range cases {
-		mt, p, ok := splitKVPath(mounts, c.in)
+		mt, p, ok := vaultpkg.SplitKVPath(mounts, c.in)
 		if mt != c.mount || p != c.path || ok != c.ok {
-			t.Errorf("splitKVPath(%q) = %q, %q, %v", c.in, mt, p, ok)
+			t.Errorf("SplitKVPath(%q) = %q, %q, %v", c.in, mt, p, ok)
 		}
 	}
 }
