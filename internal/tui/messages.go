@@ -198,3 +198,135 @@ func renameFolderCmd(client *api.Client, mount, oldPrefix, newPrefix string) tea
 		return renamedMsg{kind: "folder", err: err}
 	}
 }
+
+// --- AppRole manager -------------------------------------------------------
+
+type appRoleEnabledMsg struct {
+	p       vaultpkg.AppRoleParams
+	created bool
+	err     error
+}
+
+type policyLoadedMsg struct {
+	name  string
+	rules string // "" = policy doesn't exist yet
+	err   error
+}
+
+type policySavedMsg struct {
+	name string
+	err  error
+}
+
+type roleWrittenMsg struct {
+	p   vaultpkg.AppRoleParams
+	err error
+}
+
+type roleIDMsg struct {
+	p      vaultpkg.AppRoleParams
+	roleID string
+	err    error
+}
+
+type secretIDMsg struct {
+	p        vaultpkg.AppRoleParams
+	secretID *vaultpkg.SecretID
+	roleID   string // read alongside, so the pair is ready to test/save
+	err      error
+}
+
+type loginTestMsg struct {
+	p      vaultpkg.AppRoleParams
+	res    *vaultpkg.LoginResult
+	roleID string
+	err    error
+}
+
+type appRoleSavedMsg struct {
+	mount, path string
+	err         error
+}
+
+func enableAppRoleCmd(client *api.Client, p vaultpkg.AppRoleParams) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		created, err := vaultpkg.EnableAppRoleAuth(ctx, client, p.AuthPath, p.MountTTL)
+		return appRoleEnabledMsg{p: p, created: created, err: err}
+	}
+}
+
+func loadPolicyCmd(client *api.Client, p vaultpkg.AppRoleParams) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		rules, err := vaultpkg.ReadPolicy(ctx, client, p.PolicyName)
+		return policyLoadedMsg{name: p.PolicyName, rules: rules, err: err}
+	}
+}
+
+func savePolicyCmd(client *api.Client, name, rules string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		return policySavedMsg{name: name, err: vaultpkg.WritePolicy(ctx, client, name, rules)}
+	}
+}
+
+func writeRoleCmd(client *api.Client, p vaultpkg.AppRoleParams) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		return roleWrittenMsg{p: p, err: vaultpkg.WriteAppRole(ctx, client, p)}
+	}
+}
+
+func roleIDCmd(client *api.Client, p vaultpkg.AppRoleParams) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		id, err := vaultpkg.ReadRoleID(ctx, client, p)
+		return roleIDMsg{p: p, roleID: id, err: err}
+	}
+}
+
+func secretIDCmd(client *api.Client, p vaultpkg.AppRoleParams) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		sid, err := vaultpkg.GenerateSecretID(ctx, client, p)
+		if err != nil {
+			return secretIDMsg{p: p, err: err}
+		}
+		// Best effort: a token allowed to mint secret-ids may still lack
+		// read on role-id; the secret-id is what matters here.
+		id, _ := vaultpkg.ReadRoleID(ctx, client, p)
+		return secretIDMsg{p: p, secretID: sid, roleID: id}
+	}
+}
+
+func testLoginCmd(client *api.Client, p vaultpkg.AppRoleParams, roleID, secretID string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		if roleID == "" {
+			id, err := vaultpkg.ReadRoleID(ctx, client, p)
+			if err != nil {
+				return loginTestMsg{p: p, err: err}
+			}
+			roleID = id
+		}
+		res, err := vaultpkg.TestAppRoleLogin(ctx, client, p.AuthPath, roleID, secretID)
+		return loginTestMsg{p: p, res: res, roleID: roleID, err: err}
+	}
+}
+
+func saveAppRoleKVCmd(client *api.Client, mount, path, roleID, secretID string) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := withTimeout()
+		defer cancel()
+		err := vaultpkg.SaveAppRoleCredentials(ctx, client, mount, path, roleID, secretID)
+		return appRoleSavedMsg{mount: mount, path: path, err: err}
+	}
+}
