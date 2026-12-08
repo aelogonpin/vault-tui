@@ -184,3 +184,80 @@ func mustUpdate(m Model, msg tea.Msg) Model {
 	tm, _ := tea.Model(m).Update(msg)
 	return tm.(Model)
 }
+
+func TestBuildClientItems(t *testing.T) {
+	items := buildClientItems(
+		[]vaultpkg.Mount{{Path: "zeta/", Version: "2"}, {Path: "acme/", Version: "2"}, {Path: "legacy/", Version: "1"}},
+		[]string{"acme", "solo-approle"},
+	)
+	want := []clientItem{
+		{name: "acme", kv: true, approle: true},
+		{name: "solo-approle", approle: true},
+		{name: "zeta", kv: true},
+	}
+	if len(items) != len(want) {
+		t.Fatalf("got %+v", items)
+	}
+	for i := range want {
+		if items[i] != want[i] {
+			t.Errorf("item %d = %+v, want %+v", i, items[i], want[i])
+		}
+	}
+}
+
+func TestClientPickerFlow(t *testing.T) {
+	m := approleScreen(t)
+	m = typeString(t, tea.Model(m), "old").(Model)
+	m.approle.inputs[fieldAuthPath].SetValue("custom-auth")
+	m.approle.inputs[fieldTTL].SetValue("720h")
+
+	tm, cmd := tea.Model(m).Update(tea.KeyMsg{Type: tea.KeyCtrlP})
+	m = tm.(Model)
+	if cmd == nil {
+		t.Fatal("ctrl+p should load the clients")
+	}
+	if m.approle.inputs[fieldClient].Value() != "old" {
+		t.Fatal("ctrl+p must not be typed into the field")
+	}
+
+	m = mustUpdate(m, clientsLoadedMsg{
+		mounts:   []vaultpkg.Mount{{Path: "acme/", Version: "2"}, {Path: "old/", Version: "2"}},
+		approles: []string{"acme"},
+	})
+	if m.screen != screenClientPicker {
+		t.Fatalf("expected picker screen, got %v", m.screen)
+	}
+	if it := m.approle.picker.SelectedItem().(clientItem); it.name != "old" {
+		t.Fatalf("picker should preselect the current client, got %q", it.name)
+	}
+
+	m = mustUpdate(m, key("esc"))
+	if m.screen != screenAppRole || m.approle.inputs[fieldClient].Value() != "old" {
+		t.Fatal("esc should go back without changing the client")
+	}
+
+	m = mustUpdate(m, clientsLoadedMsg{mounts: []vaultpkg.Mount{{Path: "acme/", Version: "2"}, {Path: "old/", Version: "2"}}})
+	m = mustUpdate(m, tea.KeyMsg{Type: tea.KeyUp})
+	m = mustUpdate(m, key("enter"))
+	p := m.approle.params()
+	if m.screen != screenAppRole || p.Client != "acme" {
+		t.Fatalf("expected client acme on the manager, got screen=%v client=%q", m.screen, p.Client)
+	}
+	if p.AuthPath != "acme" {
+		t.Errorf("override for the old client must be cleared, auth path = %q", p.AuthPath)
+	}
+	if p.TTL != "720h" {
+		t.Errorf("TTL should be kept, got %q", p.TTL)
+	}
+	if m.approle.onField() {
+		t.Error("after picking, focus should land on the actions")
+	}
+}
+
+func TestClientPickerEmpty(t *testing.T) {
+	m := approleScreen(t)
+	m = mustUpdate(m, clientsLoadedMsg{})
+	if m.screen != screenAppRole || !strings.Contains(m.status, "No KV") {
+		t.Fatalf("no clients should stay on the manager with a hint, got screen=%v status=%q", m.screen, m.status)
+	}
+}
