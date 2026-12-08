@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/list"
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -78,6 +79,9 @@ type approleModel struct {
 
 	// save-to-KV prompt
 	saveInput textinput.Model
+
+	// client picker (ctrl+p)
+	picker list.Model
 }
 
 func newApproleModel() approleModel {
@@ -98,6 +102,15 @@ func newApproleModel() approleModel {
 
 	a.saveInput = textinput.New()
 	a.saveInput.CharLimit = 512
+
+	delegate := list.NewDefaultDelegate()
+	delegate.ShowDescription = false
+	delegate.SetSpacing(0)
+	a.picker = list.New(nil, delegate, 0, 0)
+	a.picker.Title = "Clients (KV engines / approle auth)"
+	a.picker.SetShowStatusBar(false)
+	a.picker.SetShowHelp(false)
+	a.picker.Filter = substringFilter
 	return a
 }
 
@@ -184,6 +197,8 @@ func (m Model) updateAppRole(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.err = nil
 		m.status = ""
 		return m, nil
+	case "ctrl+p":
+		return m.openClientPicker()
 	case "tab", "down":
 		a.setFocus(a.focus + 1)
 		return m, nil
@@ -297,10 +312,14 @@ func (m Model) viewAppRole() string {
 	var form strings.Builder
 	for i, in := range a.inputs {
 		label := fmt.Sprintf("%-10s", appRoleFieldLabels[i])
+		hint := ""
+		if i == fieldClient {
+			hint = "  " + helpStyle.Render("ctrl+p pick")
+		}
 		if a.focus == i {
-			form.WriteString(focusedFieldStyle.Render("› "+label) + " " + in.View() + "\n")
+			form.WriteString(focusedFieldStyle.Render("› "+label) + " " + in.View() + hint + "\n")
 		} else {
-			form.WriteString(blurredFieldStyle.Render("  "+label) + " " + in.View() + "\n")
+			form.WriteString(blurredFieldStyle.Render("  "+label) + " " + in.View() + hint + "\n")
 		}
 	}
 
@@ -357,7 +376,7 @@ func (m Model) viewAppRole() string {
 		body = lipgloss.JoinVertical(lipgloss.Left, body, boxStyle.Render(strings.TrimRight(res.String(), "\n")))
 	}
 
-	help := "tab/↑/↓ move • enter next field / run action • 1-7 run action • m show/hide secret_id • esc back"
+	help := "tab/↑/↓ move • enter next field / run action • 1-7 run action • ctrl+p pick client • m show/hide secret_id • esc back"
 	return lipgloss.JoinVertical(lipgloss.Left, title, body, helpStyle.Render(help))
 }
 

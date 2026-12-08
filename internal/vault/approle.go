@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/hashicorp/vault/api"
@@ -291,4 +292,21 @@ func toInt(v interface{}) int {
 		return int(i)
 	}
 	return 0
+}
+
+// ListAppRoleMounts returns the paths (without trailing slash) of every
+// approle auth method, sorted.
+func ListAppRoleMounts(ctx context.Context, client *api.Client) ([]string, error) {
+	auths, err := client.Sys().ListAuthWithContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing auth methods: %w", err)
+	}
+	var out []string
+	for path, a := range auths {
+		if a.Type == "approle" {
+			out = append(out, strings.TrimSuffix(path, "/"))
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }

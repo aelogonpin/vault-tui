@@ -166,7 +166,7 @@ Mounts (motores KV) → Explorador de carpetas/secretos → Detalle de secreto �
 | Pantalla | Teclas |
 |---|---|
 | Mounts | `↑/↓` moverse · `enter` abrir · `a` gestor de AppRole · `/` filtrar · `q` salir |
-| Gestor AppRole | `tab`/`↑/↓` moverse · `enter` siguiente campo / ejecutar acción · `1`–`7` ejecutar acción · `m` mostrar/ocultar secret_id · `esc` volver |
+| Gestor AppRole | `tab`/`↑/↓` moverse · `enter` siguiente campo / ejecutar acción · `1`–`7` ejecutar acción · `ctrl+p` elegir cliente · `m` mostrar/ocultar secret_id · `esc` volver |
 | Editor de política | escribir · `ctrl+s` guardar · `ctrl+r` volver a la plantilla por defecto · `esc` cancelar |
 | Explorador | `enter` abrir · `n` nuevo secreto · `N` nueva carpeta · `e` editar (nueva versión, solo secretos) · `c` copiar · `x` mover (secretos o carpetas enteras) · `r` renombrar · `d`/`D` borrar/destruir (solo secretos) · `esc`/`backspace` subir un nivel |
 | Explorador (con copia/movimiento armado) | `p` pegar en la carpeta actual · `esc` cancelar — la navegación (`enter`, subir nivel, cambiar de mount) funciona con normalidad para poder llegar a cualquier destino |
@@ -355,6 +355,13 @@ Sustituye a los pasos manuales de la guía de implantación de ESO
 
 Solo tienes que rellenar **Client**. El resto de campos salen de ahí (se
 ven en gris) y puedes cambiarlos:
+
+¿No te acuerdas de cómo se llama el cliente? Pulsa `ctrl+p` y elígelo de
+una lista (con `/` para filtrar) con todos los motores KV v2 y los auth
+`approle` del servidor. Cada uno lleva la marca `kv` y/o `approle ✓`, así
+ves enseguida qué clientes tienen ya AppRole. Al elegir un cliente se borran
+el auth path, rol, política y KV mount que hubieras escrito para el anterior
+(los TTL se mantienen).
 
 | Campo | Por defecto |
 |---|---|
