@@ -36,6 +36,7 @@ También puedes fijar variables de entorno en vez de flags:
 | `--addr`        | `VAULT_ADDR`            | —           | obligatorio |
 | `--namespace`   | `VAULT_NAMESPACE`       | —           | solo Vault Enterprise |
 | `--auth-method` | `VAULT_AUTH_METHOD`     | `oidc`      | `oidc`, `token`, `userpass` o `ldap` — ver §4 |
+| `--version`     | —                       | —           | muestra versión, autor y repo, y sale |
 | `--debug-log`   | `VAULT_TUI_DEBUG_LOG`   | —           | vuelca logs de depuración a este fichero; ver §9.1 |
 
 Flags específicos de cada método de auth (`--oidc-*`, `--token`, `--username`/`--password`, `--userpass-mount`, `--ldap-mount`) están detallados en §4.
