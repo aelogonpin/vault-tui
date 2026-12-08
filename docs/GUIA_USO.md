@@ -349,7 +349,7 @@ del path viejo. Consecuencias:
 
 ### Gestor de AppRole (`a` en la pantalla de mounts)
 
-Sustituye a los pasos manuales de la guía de implantación de ESO
+Sustituye a los pasos manuales del alta de un AppRole para ESO
 (`vault auth enable approle`, `vault policy write`, `vault write .../role`,
 `role-id`, `secret-id` y el login de prueba).
 
@@ -372,7 +372,7 @@ el auth path, rol, política y KV mount que hubieras escrito para el anterior
 | Role TTL | `2160h` (token_ttl, token_max_ttl, secret_id_ttl) |
 | Mount TTL | `2184h` (default/max lease TTL del auth) |
 
-Las acciones están en el orden de la guía, así que para un cliente nuevo
+Las acciones están en el orden lógico del alta, así que para un cliente nuevo
 las vas haciendo de arriba abajo como un asistente. Para el día a día puedes
 lanzar solo la que necesites (por ejemplo, la **5** para renovar el secret-id):
 
@@ -391,7 +391,7 @@ lanzar solo la que necesites (por ejemplo, la **5** para renovar el secret-id):
    después **revoca ese token de prueba**.
 7. **Guardar role-id + secret-id en KV…**: no se guarda nada
    automáticamente. Tú eliges la ruta `<mount>/<path>` (sugerencia:
-   `<kv>/sistemas/approle`). Se escriben `VAULT-ROLE-ID` y
+   `<kv>/approle`). Se escriben `VAULT-ROLE-ID` y
    `VAULT-ROLE-SECRET` como nueva versión, sin tocar las demás claves.
 
 Todas las escrituras piden confirmación. Necesitas un token con permisos
@@ -441,10 +441,10 @@ guardan en KV si indicas `--save-to`.
 
 ```sh
 # Cliente nuevo de principio a fin
-vault-tui approle setup --client acme --save-to acme/sistemas/approle
+vault-tui approle setup --client acme --save-to acme/approle
 
 # Renovar el secret-id, probarlo y guardarlo
-vault-tui approle secret-id --client acme --test --save-to acme/sistemas/approle
+vault-tui approle secret-id --client acme --test --save-to acme/approle
 
 # Revisar la política antes de aplicarla
 vault-tui approle policy --client acme --print > acme.hcl
@@ -474,8 +474,8 @@ nada sin `--force`. No se puede copiar ni mover una carpeta dentro de sí
 misma. No hay borrado de carpetas. `destroy` exige `--yes`.
 
 ```sh
-vault-tui kv ls acme/sistemas/
-vault-tui kv get acme/sistemas/approle --field VAULT-ROLE-ID
+vault-tui kv ls acme/apps/
+vault-tui kv get acme/approle --field VAULT-ROLE-ID
 vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
 vault-tui kv mv acme/carpeta-vieja/ otro-cliente/importado/
 ```

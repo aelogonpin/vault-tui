@@ -10,8 +10,8 @@ import (
 	"github.com/hashicorp/vault/api"
 )
 
-// Keys under which an AppRole's credentials are stored in KV, matching the
-// "<client>/sistemas/approle" secret that External Secrets Operator expects.
+// Keys under which an AppRole's credentials are stored in KV (e.g. in a
+// "<client>/approle" secret read by External Secrets Operator).
 const (
 	AppRoleKVKeyRoleID   = "VAULT-ROLE-ID"
 	AppRoleKVKeySecretID = "VAULT-ROLE-SECRET"
@@ -20,7 +20,7 @@ const (
 // AppRoleParams names everything involved in a client's AppRole setup.
 // Empty fields fall back to defaults derived from Client (see Resolved).
 type AppRoleParams struct {
-	Client     string // client name, e.g. "vaultwarden"
+	Client     string // client name, e.g. "acme"
 	AuthPath   string // approle auth mount path; default: Client
 	RoleName   string // default: "eso-" + Client
 	PolicyName string // default: Client
@@ -52,8 +52,8 @@ func (p AppRoleParams) Resolved() AppRoleParams {
 }
 
 // DefaultAppRolePolicy renders the sample ESO policy for p (already
-// resolved): login, read/write on the client's KV engine, self-service
-// secret-id generation for its role, and the GitLab plugin token paths.
+// resolved): login, read/write on the client's KV engine and self-service
+// secret-id generation for its role. Extra paths can be added by editing it.
 func DefaultAppRolePolicy(p AppRoleParams) string {
 	r := strings.NewReplacer(
 		"{auth}", p.AuthPath,
@@ -82,15 +82,6 @@ path "auth/{auth}/role/{role}/secret-id-accessor/*" {
 
 path "auth/{auth}/secret-id-accessor/destroy" {
   capabilities = ["update"]
-}
-
-# GitLab plugin (ArgoCD repo tokens)
-path "gitlab/roles/argocd-{client}" {
-  capabilities = ["list", "create", "read", "update"]
-}
-
-path "gitlab/token/argocd-{client}" {
-  capabilities = ["list", "create", "read", "update"]
 }
 `)
 }
@@ -146,7 +137,7 @@ func WritePolicy(ctx context.Context, client *api.Client, name, rules string) er
 
 // WriteAppRole creates or updates p.RoleName under p.AuthPath, bound to
 // p.PolicyName, with p.TTL for tokens and secret-ids and unlimited
-// secret-id uses (same as the manual setup guide).
+// secret-id uses.
 func WriteAppRole(ctx context.Context, client *api.Client, p AppRoleParams) error {
 	_, err := client.Logical().WriteWithContext(ctx, rolePath(p), map[string]interface{}{
 		"policies":           p.PolicyName,

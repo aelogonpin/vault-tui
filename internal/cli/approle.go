@@ -50,8 +50,8 @@ Commands:
 Run 'vault-tui approle <command> -h' for the flags of a command.
 
 Examples:
-  vault-tui approle setup --client acme --save-to acme/sistemas/approle
-  vault-tui approle secret-id --client acme --test --save-to acme/sistemas/approle
+  vault-tui approle setup --client acme --save-to acme/approle
+  vault-tui approle secret-id --client acme --test --save-to acme/approle
   vault-tui approle policy --client acme --print > acme.hcl
   vault-tui approle setup --client acme --json --auth-method token --token "$VAULT_TOKEN"
 `
@@ -189,7 +189,7 @@ func (o *opts) register(fs *flag.FlagSet, which flagSet) {
 		fs.BoolVar(&o.test, "test", false, "test-login with the new secret-id (the test token is revoked)")
 	}
 	if which&fSaveTo != 0 {
-		fs.StringVar(&o.saveTo, "save-to", "", "save role-id/secret-id to this KV v2 secret, <mount>/<path> (e.g. acme/sistemas/approle); nothing is saved without it")
+		fs.StringVar(&o.saveTo, "save-to", "", "save role-id/secret-id to this KV v2 secret, <mount>/<path> (e.g. acme/approle); nothing is saved without it")
 	}
 	if which&fCreds != 0 {
 		fs.StringVar(&o.roleID, "role-id", "", "role-id to test (default: read from the role)")

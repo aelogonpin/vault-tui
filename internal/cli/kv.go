@@ -18,7 +18,7 @@ import (
 const kvUsage = `Usage: vault-tui kv <command> [flags] <args>
 
 Non-interactive versions of the TUI's secret operations on KV v2 engines.
-Paths are <mount>/<path>; a trailing "/" means a folder (e.g. acme/sistemas/).
+Paths are <mount>/<path>; a trailing "/" means a folder (e.g. acme/apps/).
 
 Commands:
   mounts                     list KV engines
@@ -41,8 +41,8 @@ overwritten by rename/cp/mv without --force.
 Run 'vault-tui kv <command> -h' for the flags of a command.
 
 Examples:
-  vault-tui kv ls acme/sistemas/
-  vault-tui kv get acme/sistemas/approle --field VAULT-ROLE-ID
+  vault-tui kv ls acme/apps/
+  vault-tui kv get acme/approle --field VAULT-ROLE-ID
   vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
   vault-tui kv mv acme/old-folder/ other-client/imported/
 `
