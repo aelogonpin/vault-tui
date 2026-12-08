@@ -27,6 +27,7 @@ const (
 	screenAppRole
 	screenPolicy
 	screenAppRoleSave
+	screenClientPicker
 )
 
 // Model is the root Bubble Tea model for the application.
@@ -156,6 +157,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.entryList.SetSize(listW, listH)
 		m.versionList.SetSize(listW, listH)
 		m.sizePolicyEditor()
+		m.approle.picker.SetSize(listW, listH)
 		return m, nil
 
 	case mountsLoadedMsg:
@@ -326,6 +328,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return mm, cmd
 		}
 
+	case clientsLoadedMsg:
+		return m.handleClientsLoaded(msg)
+
 	case tea.KeyMsg:
 		log.Printf("key=%q screen=%d", msg.String(), m.screen)
 		return m.handleKey(msg)
@@ -377,6 +382,8 @@ func (m Model) forwardToActive(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.approle.policyInput, cmd = m.approle.policyInput.Update(msg)
 	case screenAppRoleSave:
 		m.approle.saveInput, cmd = m.approle.saveInput.Update(msg)
+	case screenClientPicker:
+		m.approle.picker, cmd = m.approle.picker.Update(msg)
 	}
 	return m, cmd
 }
@@ -403,6 +410,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updatePolicy(msg)
 	case screenAppRoleSave:
 		return m.updateAppRoleSave(msg)
+	case screenClientPicker:
+		return m.updateClientPicker(msg)
 	}
 	return m, nil
 }
@@ -434,6 +443,8 @@ func (m Model) View() string {
 		body = m.viewPolicy()
 	case screenAppRoleSave:
 		body = m.viewAppRoleSave()
+	case screenClientPicker:
+		body = m.viewClientPicker()
 	}
 
 	var footer string

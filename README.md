@@ -94,7 +94,7 @@ cached back to `~/.vault-token`.
 | Screen         | Keys                                                                 |
 |----------------|-----------------------------------------------------------------------|
 | Mounts         | `↑/↓` navigate • `enter` open • `a` AppRole manager • `/` filter • `q` quit |
-| AppRole manager | `tab`/`↑/↓` move • `enter` next field / run action • `1`–`7` run action • `m` show/hide secret_id • `esc` back |
+| AppRole manager | `tab`/`↑/↓` move • `enter` next field / run action • `1`–`7` run action • `ctrl+p` pick client • `m` show/hide secret_id • `esc` back |
 | Policy editor  | type to edit • `ctrl+s` save • `ctrl+r` reset to the default template • `esc` cancel |
 | Browse         | `enter` open • `n` new secret • `N` new folder • `e` edit (new version, secrets only) • `c` copy • `x` move (secrets or whole folders) • `r` rename • `d`/`D` soft-delete/destroy (secrets only) • `esc`/`backspace` up a level |
 | Browse (copy/move armed) | `p` paste into current folder • `esc` cancel — navigation keys (`enter`, `backspace`/`h`, even switching mounts) work as normal so you can reach any destination |
@@ -181,6 +181,13 @@ replacing the manual `vault auth enable` / `vault policy write` /
 `vault write .../secret-id` steps. Fill in the **Client** name; every other
 field defaults from it (shown as greyed placeholders) and can be
 overridden:
+
+Don't remember the client's exact name? Press `ctrl+p` to pick it from a
+filterable list (`/`) of every KV v2 engine and approle auth method on the
+server. Each entry is tagged `kv` and/or `approle ✓`, so you can see at a
+glance which clients already have an AppRole. Picking a client clears any
+auth path/role/policy/KV mount you typed for the previous one (TTLs are
+kept).
 
 | Field     | Default           |
 |-----------|-------------------|
