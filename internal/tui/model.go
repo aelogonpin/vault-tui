@@ -413,7 +413,7 @@ func (m Model) View() string {
 // leaving room for title/breadcrumb and the footer line.
 func (m Model) listSize() (int, int) {
 	w := m.width - 2
-	h := m.height - 4
+	h := m.height - 5 // title, help, about line, footer
 	if w < 20 {
 		w = 20
 	}

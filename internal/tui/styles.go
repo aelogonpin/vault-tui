@@ -20,6 +20,8 @@ var (
 
 	helpStyle = lipgloss.NewStyle().Foreground(colorMuted)
 
+	aboutStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Italic(true)
+
 	statusOKStyle   = lipgloss.NewStyle().Foreground(colorGood)
 	statusErrStyle  = lipgloss.NewStyle().Foreground(colorBad).Bold(true)
 	statusWarnStyle = lipgloss.NewStyle().Foreground(colorWarn)
