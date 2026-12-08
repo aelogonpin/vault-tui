@@ -8,10 +8,10 @@ import (
 	"log"
 	"os"
 	"runtime/debug"
-	"strconv"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"vault-tui/internal/cli"
 	"vault-tui/internal/tui"
 	"vault-tui/internal/vault"
 )
@@ -43,21 +43,32 @@ func versionString() string {
 }
 
 func main() {
+	if len(os.Args) > 1 {
+		r := cli.Runner{Stdout: os.Stdout, Stderr: os.Stderr}
+		switch os.Args[1] {
+		case "approle":
+			os.Exit(r.AppRole(os.Args[2:]))
+		case "kv":
+			os.Exit(r.KV(os.Args[2:]))
+		}
+	}
+
 	var cfg vault.Config
-	flag.StringVar(&cfg.Addr, "addr", os.Getenv("VAULT_ADDR"), "Vault server address (env VAULT_ADDR)")
-	flag.StringVar(&cfg.Namespace, "namespace", os.Getenv("VAULT_NAMESPACE"), "Vault namespace, Enterprise only (env VAULT_NAMESPACE)")
-	flag.StringVar(&cfg.AuthMethod, "auth-method", envOr("VAULT_AUTH_METHOD", "oidc"), "auth method: oidc, token, userpass, or ldap (env VAULT_AUTH_METHOD)")
-	flag.StringVar(&cfg.OIDCMount, "oidc-mount", envOr("VAULT_OIDC_MOUNT", "oidc"), "auth mount path for the OIDC method (env VAULT_OIDC_MOUNT)")
-	flag.StringVar(&cfg.OIDCRole, "oidc-role", os.Getenv("VAULT_OIDC_ROLE"), "OIDC role to request at login (env VAULT_OIDC_ROLE)")
-	flag.IntVar(&cfg.OIDCPort, "oidc-port", envIntOr("VAULT_OIDC_PORT", 0), "local OIDC callback port; 0 = try 8250-8259 like `vault login -method=oidc` (env VAULT_OIDC_PORT)")
-	flag.StringVar(&cfg.Token, "token", os.Getenv("VAULT_TOKEN"), "Vault token to use; required when --auth-method=token (env VAULT_TOKEN)")
-	flag.StringVar(&cfg.Username, "username", os.Getenv("VAULT_USERNAME"), "username for userpass/ldap login; prompted if empty (env VAULT_USERNAME)")
-	flag.StringVar(&cfg.Password, "password", os.Getenv("VAULT_PASSWORD"), "password for userpass/ldap login; prompted (hidden) if empty — prefer the prompt over this flag on shared machines (env VAULT_PASSWORD)")
-	flag.StringVar(&cfg.UserpassMount, "userpass-mount", envOr("VAULT_USERPASS_MOUNT", "userpass"), "auth mount path for the userpass method (env VAULT_USERPASS_MOUNT)")
-	flag.StringVar(&cfg.LDAPMount, "ldap-mount", envOr("VAULT_LDAP_MOUNT", "ldap"), "auth mount path for the LDAP method (env VAULT_LDAP_MOUNT)")
+	cli.RegisterConnFlags(flag.CommandLine, &cfg)
 	debugLog := flag.String("debug-log", os.Getenv("VAULT_TUI_DEBUG_LOG"), "write debug logs to this file (env VAULT_TUI_DEBUG_LOG); the TUI occupies the terminal so this is the only way to see log output while it runs")
 	showVersion := flag.Bool("version", false, "print version and author, then exit")
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, `Usage:
+  vault-tui [flags]                 interactive TUI
+  vault-tui kv <command> ...        secret operations without the TUI (vault-tui kv -h)
+  vault-tui approle <command> ...   AppRole/ESO setup without the TUI (vault-tui approle -h)
+
+Flags:
+`)
+		flag.PrintDefaults()
+	}
 	flag.Parse()
+	cli.ApplySecretEnv(&cfg)
 
 	if *showVersion {
 		fmt.Printf("vault-tui %s\nby %s\n%s\n", versionString(), author, repoURL)
@@ -69,25 +80,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "vault-tui:", err)
 		os.Exit(1)
 	}
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
-func envIntOr(key string, fallback int) int {
-	v := os.Getenv(key)
-	if v == "" {
-		return fallback
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return fallback
-	}
-	return n
 }
 
 func run(cfg vault.Config, debugLog string) error {

@@ -400,6 +400,88 @@ administración).
 
 ---
 
+## Modo línea de comandos (sin TUI)
+
+Todo lo que hace la TUI se puede hacer también de un tirón desde la
+terminal, para scripts, pipelines o simplemente para ir más rápido. Es el
+mismo binario, con dos grupos de comandos. Usan los mismos flags de conexión
+que la TUI (`--addr`, `--auth-method`, `--token`... o sus variables
+`VAULT_*`) y el mismo `~/.vault-token`:
+
+```sh
+vault-tui approle <comando> [flags]   # alta AppRole / ESO
+vault-tui kv <comando> [flags] <args> # secretos
+```
+
+El resultado sale por stdout (con `--json` en formato máquina). El progreso
+(`✓ ...`) y los errores salen por stderr. Códigos de salida: `0` OK, `1`
+error, `2` uso incorrecto. `vault-tui <grupo> -h` y
+`vault-tui <grupo> <comando> -h` enseñan todos los flags. Los flags pueden ir
+antes o después de las rutas.
+
+### `vault-tui approle`
+
+| Comando | Qué hace |
+|---|---|
+| `setup` | Todo de golpe: activa el auth y el TTL, política, rol, role-id, secret-id nuevo y login de prueba. Con `--save-to <mount>/<ruta>` además guarda las credenciales. |
+| `enable` | Activa el auth approle (si no existe) y ajusta el TTL |
+| `policy` | Escribe la política con la plantilla ESO o `--policy-file`. Con `--print` solo la muestra. |
+| `role` | Crea o actualiza el rol |
+| `role-id` | Muestra el role-id |
+| `secret-id` | Genera un secret-id nuevo (`--test`, `--save-to`) |
+| `test` | Login con `--role-id` (por defecto lo lee del rol) y el secret-id de `VAULT_SECRET_ID` (o `--secret-id`). Muestra el token y lo revoca. |
+| `clients` | Lista los KV v2 y los auth approle |
+
+`--client` es obligatorio (menos en `clients`). `--auth-path`, `--role`,
+`--policy`, `--kv-mount`, `--ttl` y `--mount-ttl` cambian los valores por
+defecto, igual que en el formulario de la TUI. Si la política ya existe **se
+mantiene**, salvo que pases `--overwrite-policy`, así que relanzar `setup` no
+te pisa una política retocada. Como en la TUI, las credenciales solo se
+guardan en KV si indicas `--save-to`.
+
+```sh
+# Cliente nuevo de principio a fin
+vault-tui approle setup --client acme --save-to acme/sistemas/approle
+
+# Renovar el secret-id, probarlo y guardarlo
+vault-tui approle secret-id --client acme --test --save-to acme/sistemas/approle
+
+# Revisar la política antes de aplicarla
+vault-tui approle policy --client acme --print > acme.hcl
+vault-tui approle policy --client acme --policy-file acme.hcl --overwrite-policy
+```
+
+### `vault-tui kv`
+
+Las rutas son `<mount>/<ruta>`. Una `/` al final indica carpeta.
+
+| Comando | Qué hace |
+|---|---|
+| `mounts` | Lista los motores KV |
+| `ls <mount>[/<carpeta>/]` | Lista una carpeta |
+| `get <ruta>` | Muestra un secreto. `--version N`, y `--field CLAVE` saca solo ese valor tal cual |
+| `put <ruta> k=v ...` | Escribe una versión nueva. `k=@fichero` lee un fichero. `--merge` conserva las demás claves (por defecto se reemplazan, como en el editor). Los valores se interpretan como JSON si se puede, igual que en el editor. |
+| `versions <ruta>` | Historial de versiones |
+| `mkdir <carpeta>` | Carpeta vacía (crea el `.keep`) |
+| `rename <ruta> <nombre-nuevo>` | Renombra un secreto, o una carpeta si acaba en `/`. Solo cambia el último tramo. |
+| `cp <origen> <carpeta-destino>` | Copia un secreto o una carpeta entera (`origen/`) dentro de una carpeta, con el mismo nombre. Vale entre mounts distintos. |
+| `mv <origen> <carpeta-destino>` | Igual que `cp` y después borra el origen (solo si todas las copias han ido bien) |
+| `delete <ruta>` | Soft-delete de la última versión |
+| `destroy <ruta> --yes` | Borra para siempre el secreto y todo su historial |
+
+Las protecciones son las mismas que en la TUI. `rename`/`cp`/`mv` no pisan
+nada sin `--force`. No se puede copiar ni mover una carpeta dentro de sí
+misma. No hay borrado de carpetas. `destroy` exige `--yes`.
+
+```sh
+vault-tui kv ls acme/sistemas/
+vault-tui kv get acme/sistemas/approle --field VAULT-ROLE-ID
+vault-tui kv put acme/app/db user=app password=@./pass.txt port=5432
+vault-tui kv mv acme/carpeta-vieja/ otro-cliente/importado/
+```
+
+---
+
 ## 9. Cosas a tener en cuenta / limitaciones
 
 - **Solo motores KV v2.** Los de v1 se listan pero no se pueden abrir — no
