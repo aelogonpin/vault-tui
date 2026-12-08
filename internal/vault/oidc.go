@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/vault/api"
@@ -95,6 +96,11 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 		err   error
 	}
 	resultCh := make(chan result, 1)
+	// Only the first callback counts. A later request (a browser retry, or
+	// any other local process hitting the port) must neither block its
+	// handler forever on the full channel nor replace the result.
+	var once sync.Once
+	deliver := func(r result) { once.Do(func() { resultCh <- r }) }
 
 	mux := http.NewServeMux()
 	mux.HandleFunc(callbackPath, func(w http.ResponseWriter, r *http.Request) {
@@ -104,14 +110,14 @@ func OIDCLogin(ctx context.Context, client *api.Client, cfg Config) (string, err
 			if err == nil {
 				err = fmt.Errorf("Vault OIDC callback returned no auth data")
 			}
-			resultCh <- result{err: err}
+			deliver(result{err: err})
 			return
 		}
 		writeCallbackPage(w, true)
-		resultCh <- result{token: secret.Auth.ClientToken}
+		deliver(result{token: secret.Auth.ClientToken})
 	})
 
-	srv := &http.Server{Handler: mux}
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(listener)
 	defer srv.Close()
 

@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"fmt"
 	"log"
 	"strings"
 
@@ -332,7 +333,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleClientsLoaded(msg)
 
 	case tea.KeyMsg:
-		log.Printf("key=%q screen=%d", msg.String(), m.screen)
+		log.Printf("key=%s screen=%d", loggableKey(msg), m.screen)
 		return m.handleKey(msg)
 
 	case list.FilterMatchesMsg:
@@ -501,4 +502,14 @@ func parentPath(p string) string {
 		return ""
 	}
 	return p[:idx]
+}
+
+// loggableKey describes a key press for the debug log without its content:
+// typed characters may be secret values, passwords or secret-ids, and the
+// debug log is a plain file. Named keys (enter, ctrl+s, ...) are kept.
+func loggableKey(msg tea.KeyMsg) string {
+	if msg.Type == tea.KeyRunes || msg.Type == tea.KeySpace {
+		return fmt.Sprintf("<%d typed>", len(msg.Runes))
+	}
+	return fmt.Sprintf("%q", msg.String())
 }
