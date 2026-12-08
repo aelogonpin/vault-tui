@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/aelogonpin/vault-tui/compare/v1.3.0...v1.4.0) (2026-12-08)
+
+
+### Features
+
+* add client picker to the AppRole manager ([497a77c](https://github.com/aelogonpin/vault-tui/commit/497a77c65a7321822bc4c638f726837da6b2b5e1))
+* add client picker to the AppRole manager ([b5c07ed](https://github.com/aelogonpin/vault-tui/commit/b5c07ed8dd452232d2f8f6c150a82c4915c0d3c0))
+
 ## [1.3.0](https://github.com/aelogonpin/vault-tui/compare/v1.2.0...v1.3.0) (2026-12-08)
 
 
