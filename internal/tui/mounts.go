@@ -3,6 +3,7 @@ package tui
 import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 )
 
 func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -16,7 +17,7 @@ func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	if m.picker != nil && msg.String() == "esc" {
 		m.picker = nil
-		m.status = statusWarnStyle.Render("Cancelled.")
+		m.status = statusWarnStyle.Render(i18n.T("Cancelled."))
 		return m, nil
 	}
 
@@ -32,7 +33,7 @@ func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		if item, ok := m.mountList.SelectedItem().(mountItem); ok {
 			if item.mount.Version != "2" {
-				m.status = statusWarnStyle.Render("Only KV v2 mounts are supported for browsing/editing.")
+				m.status = statusWarnStyle.Render(i18n.T("Only KV v2 mounts are supported for browsing/editing."))
 				return m, nil
 			}
 			m.currentMount = item.mount.Path
@@ -54,9 +55,12 @@ func (m Model) updateMounts(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) viewMounts() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + m.breadcrumb()
-	help := helpStyle.Render("↑/↓ navigate • enter select • a AppRole manager • / filter • q quit")
+	help := helpStyle.Render(i18n.T("↑/↓ navigate • enter select • a AppRole manager • / filter • q quit"))
 	if m.picker != nil {
-		help = helpStyle.Render("enter select destination mount • esc cancel " + m.picker.kind)
+		help = helpStyle.Render(i18n.T("enter select destination mount • esc cancel copy"))
+		if m.picker.kind == "move" {
+			help = helpStyle.Render(i18n.T("enter select destination mount • esc cancel move"))
+		}
 	}
 	if aboutLine != "" {
 		help = lipgloss.JoinVertical(lipgloss.Left, help, aboutStyle.Render(aboutLine))

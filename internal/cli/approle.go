@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 	"vault-tui/internal/vault"
 )
 
@@ -31,7 +32,7 @@ type Runner struct {
 	Connect func(ctx context.Context, cfg vault.Config, w io.Writer) (*api.Client, error)
 }
 
-const appRoleUsage = `Usage: vault-tui approle <command> [flags]
+var appRoleUsage = i18n.N(`Usage: vault-tui approle <command> [flags]
 
 Non-interactive AppRole setup for External Secrets Operator — the same
 steps as the TUI's AppRole manager, for scripts and one-shot use.
@@ -54,15 +55,16 @@ Examples:
   vault-tui approle secret-id --client acme --test --save-to acme/approle
   vault-tui approle policy --client acme --print > acme.hcl
   vault-tui approle setup --client acme --json --auth-method token --token "$VAULT_TOKEN"
-`
+`)
 
 // AppRole runs `vault-tui approle <args...>` and returns the exit code.
 func (r Runner) AppRole(args []string) int {
 	if r.Connect == nil {
 		r.Connect = Connect
 	}
+	args = i18n.StripLeadingLang(args)
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
-		fmt.Fprint(r.Stderr, appRoleUsage)
+		fmt.Fprint(r.Stderr, i18n.T(appRoleUsage))
 		if len(args) == 0 {
 			return ExitUsage
 		}
@@ -72,7 +74,7 @@ func (r Runner) AppRole(args []string) int {
 	sub, rest := args[0], args[1:]
 	cmd, ok := appRoleCommands[sub]
 	if !ok {
-		fmt.Fprintf(r.Stderr, "vault-tui approle: unknown command %q\n\n%s", sub, appRoleUsage)
+		fmt.Fprint(r.Stderr, i18n.T("vault-tui approle: unknown command %q", sub)+"\n\n"+i18n.T(appRoleUsage))
 		return ExitUsage
 	}
 
@@ -83,8 +85,8 @@ func (r Runner) AppRole(args []string) int {
 	o := &opts{}
 	o.register(fs, cmd.flags)
 	fs.Usage = func() {
-		fmt.Fprintf(r.Stderr, "Usage: vault-tui approle %s [flags]\n\n%s\n\nFlags:\n", sub, cmd.help)
-		fs.PrintDefaults()
+		fmt.Fprint(r.Stderr, i18n.T("Usage: vault-tui approle %s [flags]", sub)+"\n\n"+i18n.T(cmd.help)+"\n\n"+i18n.T("Flags:")+"\n")
+		PrintFlags(fs, r.Stderr)
 	}
 	pos, err := parseInterspersed(fs, rest)
 	if err != nil {
@@ -98,11 +100,11 @@ func (r Runner) AppRole(args []string) int {
 		o.secretID = os.Getenv("VAULT_SECRET_ID")
 	}
 	if len(pos) > 0 {
-		fmt.Fprintf(r.Stderr, "vault-tui approle %s: unexpected argument %q (flags go as --name value)\n", sub, pos[0])
+		fmt.Fprintln(r.Stderr, i18n.T("vault-tui approle %s: unexpected argument %q (flags go as --name value)", sub, pos[0]))
 		return ExitUsage
 	}
 	if cmd.needsClient && strings.Trim(strings.TrimSpace(o.p.Client), "/") == "" {
-		fmt.Fprintf(r.Stderr, "vault-tui approle %s: --client is required (see 'vault-tui approle clients')\n", sub)
+		fmt.Fprintln(r.Stderr, i18n.T("vault-tui approle %s: --client is required (see 'vault-tui approle clients')", sub))
 		return ExitUsage
 	}
 	if err := cmd.validate(o); err != nil {
@@ -161,39 +163,39 @@ type opts struct {
 }
 
 func (o *opts) register(fs *flag.FlagSet, which flagSet) {
-	fs.StringVar(&o.p.Client, "client", "", "client name; the other names default from it")
-	fs.StringVar(&o.p.AuthPath, "auth-path", "", "approle auth mount path (default <client>)")
-	fs.StringVar(&o.p.RoleName, "role", "", "role name (default eso-<client>)")
-	fs.StringVar(&o.p.PolicyName, "policy", "", "policy name (default <client>)")
-	fs.StringVar(&o.p.KVMount, "kv-mount", "", "client's KV v2 engine, used in the policy template (default <client>)")
-	fs.StringVar(&o.p.TTL, "ttl", "", "token_ttl, token_max_ttl and secret_id_ttl of the role (default 2160h)")
-	fs.StringVar(&o.p.MountTTL, "mount-ttl", "", "default/max lease TTL of the auth mount (default 2184h)")
-	fs.BoolVar(&o.jsonOut, "json", false, "print the result as JSON")
+	fs.StringVar(&o.p.Client, "client", "", i18n.T("client name; the other names default from it"))
+	fs.StringVar(&o.p.AuthPath, "auth-path", "", i18n.T("approle auth mount path (default <client>)"))
+	fs.StringVar(&o.p.RoleName, "role", "", i18n.T("role name (default eso-<client>)"))
+	fs.StringVar(&o.p.PolicyName, "policy", "", i18n.T("policy name (default <client>)"))
+	fs.StringVar(&o.p.KVMount, "kv-mount", "", i18n.T("client's KV v2 engine, used in the policy template (default <client>)"))
+	fs.StringVar(&o.p.TTL, "ttl", "", i18n.T("token_ttl, token_max_ttl and secret_id_ttl of the role (default 2160h)"))
+	fs.StringVar(&o.p.MountTTL, "mount-ttl", "", i18n.T("default/max lease TTL of the auth mount (default 2184h)"))
+	fs.BoolVar(&o.jsonOut, "json", false, i18n.T("print the result as JSON"))
 
 	if which&fPolicyFile != 0 {
-		fs.StringVar(&o.policyFile, "policy-file", "", "HCL file to use as the policy instead of the default ESO template")
+		fs.StringVar(&o.policyFile, "policy-file", "", i18n.T("HCL file to use as the policy instead of the default ESO template"))
 	}
 	if which&fOverwritePolicy != 0 {
-		fs.BoolVar(&o.overwritePolicy, "overwrite-policy", false, "replace the policy if it already exists (otherwise an existing policy is kept)")
+		fs.BoolVar(&o.overwritePolicy, "overwrite-policy", false, i18n.T("replace the policy if it already exists (otherwise an existing policy is kept)"))
 	}
 	if which&fPrint != 0 {
-		fs.BoolVar(&o.print, "print", false, "only print the policy that would be written; don't touch Vault")
+		fs.BoolVar(&o.print, "print", false, i18n.T("only print the policy that would be written; don't touch Vault"))
 	}
 	if which&fSkipEnable != 0 {
-		fs.BoolVar(&o.skipEnable, "skip-enable", false, "don't enable/tune the auth method (it already exists and you lack sys/auth permissions)")
+		fs.BoolVar(&o.skipEnable, "skip-enable", false, i18n.T("don't enable/tune the auth method (it already exists and you lack sys/auth permissions)"))
 	}
 	if which&fNoTest != 0 {
-		fs.BoolVar(&o.noTest, "no-test", false, "skip the test login")
+		fs.BoolVar(&o.noTest, "no-test", false, i18n.T("skip the test login"))
 	}
 	if which&fTest != 0 {
-		fs.BoolVar(&o.test, "test", false, "test-login with the new secret-id (the test token is revoked)")
+		fs.BoolVar(&o.test, "test", false, i18n.T("test-login with the new secret-id (the test token is revoked)"))
 	}
 	if which&fSaveTo != 0 {
-		fs.StringVar(&o.saveTo, "save-to", "", "save role-id/secret-id to this KV v2 secret, <mount>/<path> (e.g. acme/approle); nothing is saved without it")
+		fs.StringVar(&o.saveTo, "save-to", "", i18n.T("save role-id/secret-id to this KV v2 secret, <mount>/<path> (e.g. acme/approle); nothing is saved without it"))
 	}
 	if which&fCreds != 0 {
-		fs.StringVar(&o.roleID, "role-id", "", "role-id to test (default: read from the role)")
-		fs.StringVar(&o.secretID, "secret-id", "", "secret-id to test (env VAULT_SECRET_ID — preferred, flags show up in ps)")
+		fs.StringVar(&o.roleID, "role-id", "", i18n.T("role-id to test (default: read from the role)"))
+		fs.StringVar(&o.secretID, "secret-id", "", i18n.T("secret-id to test (env VAULT_SECRET_ID — preferred, flags show up in ps)"))
 	}
 }
 
@@ -214,21 +216,21 @@ var appRoleCommands map[string]command
 func init() {
 	appRoleCommands = map[string]command{
 		"setup": {
-			help:        "Enable the auth method, write the policy (kept if it already exists unless --overwrite-policy),\ncreate/update the role, read the role-id, generate a new secret-id and test the login.\nThe credentials are only saved to KV with --save-to.",
+			help:        i18n.N("Enable the auth method, write the policy (kept if it already exists unless --overwrite-policy),\ncreate/update the role, read the role-id, generate a new secret-id and test the login.\nThe credentials are only saved to KV with --save-to."),
 			flags:       fPolicyFile | fOverwritePolicy | fSkipEnable | fNoTest | fSaveTo,
 			needsClient: true,
 			validate:    noValidate,
 			run:         runSetup,
 		},
 		"enable": {
-			help:        "Enable the approle auth method at --auth-path if it isn't there yet, and tune its lease TTL.",
+			help:        i18n.N("Enable the approle auth method at --auth-path if it isn't there yet, and tune its lease TTL."),
 			needsClient: true, validate: noValidate,
 			run: func(ctx context.Context, r Runner, c *api.Client, o *opts, _ *result) error {
 				return r.enable(ctx, c, o)
 			},
 		},
 		"policy": {
-			help:        "Write the client policy: the default ESO template, or --policy-file.\nAn existing policy is only replaced with --overwrite-policy. --print shows it without writing.",
+			help:        i18n.N("Write the client policy: the default ESO template, or --policy-file.\nAn existing policy is only replaced with --overwrite-policy. --print shows it without writing."),
 			flags:       fPolicyFile | fOverwritePolicy | fPrint,
 			needsClient: true, validate: noValidate,
 			run: func(ctx context.Context, r Runner, c *api.Client, o *opts, _ *result) error {
@@ -236,18 +238,18 @@ func init() {
 			},
 		},
 		"role": {
-			help:        "Create or update the role, bound to the policy, with unlimited secret-id uses.",
+			help:        i18n.N("Create or update the role, bound to the policy, with unlimited secret-id uses."),
 			needsClient: true, validate: noValidate,
 			run: func(ctx context.Context, r Runner, c *api.Client, o *opts, _ *result) error {
 				if err := vault.WriteAppRole(ctx, c, o.p); err != nil {
 					return err
 				}
-				r.step("role auth/%s/role/%s saved (policies=%s, ttl=%s)", o.p.AuthPath, o.p.RoleName, o.p.PolicyName, o.p.TTL)
+				r.step(i18n.T("role auth/%s/role/%s saved (policies=%s, ttl=%s)", o.p.AuthPath, o.p.RoleName, o.p.PolicyName, o.p.TTL))
 				return nil
 			},
 		},
 		"role-id": {
-			help:        "Print the role-id of the role.",
+			help:        i18n.N("Print the role-id of the role."),
 			needsClient: true, validate: noValidate,
 			run: func(ctx context.Context, r Runner, c *api.Client, o *opts, res *result) error {
 				id, err := vault.ReadRoleID(ctx, c, o.p)
@@ -256,7 +258,7 @@ func init() {
 			},
 		},
 		"secret-id": {
-			help:        "Generate a new secret-id (previous ones stay valid until they expire).\nAlso prints the role-id. Use --test to check it and --save-to to store both in KV.",
+			help:        i18n.N("Generate a new secret-id (previous ones stay valid until they expire).\nAlso prints the role-id. Use --test to check it and --save-to to store both in KV."),
 			flags:       fTest | fSaveTo,
 			needsClient: true, validate: noValidate,
 			run: func(ctx context.Context, r Runner, c *api.Client, o *opts, res *result) error {
@@ -272,12 +274,12 @@ func init() {
 			},
 		},
 		"test": {
-			help:        "Log in with an existing role-id/secret-id, show the token's policies and TTL, then revoke the test token.",
+			help:        i18n.N("Log in with an existing role-id/secret-id, show the token's policies and TTL, then revoke the test token."),
 			flags:       fCreds,
 			needsClient: true,
 			validate: func(o *opts) error {
 				if o.secretID == "" {
-					return errors.New("--secret-id (or VAULT_SECRET_ID) is required")
+					return errors.New(i18n.T("--secret-id (or VAULT_SECRET_ID) is required"))
 				}
 				return nil
 			},
@@ -295,7 +297,7 @@ func init() {
 			},
 		},
 		"clients": {
-			help:     "List KV v2 engines and approle auth methods, merged by name.",
+			help:     i18n.N("List KV v2 engines and approle auth methods, merged by name."),
 			validate: noValidate,
 			run:      runClients,
 		},
@@ -314,7 +316,7 @@ func runSetup(ctx context.Context, r Runner, c *api.Client, o *opts, res *result
 	if err := vault.WriteAppRole(ctx, c, o.p); err != nil {
 		return err
 	}
-	r.step("role auth/%s/role/%s saved (policies=%s, ttl=%s)", o.p.AuthPath, o.p.RoleName, o.p.PolicyName, o.p.TTL)
+	r.step(i18n.T("role auth/%s/role/%s saved (policies=%s, ttl=%s)", o.p.AuthPath, o.p.RoleName, o.p.PolicyName, o.p.TTL))
 	if err := r.newSecretID(ctx, c, o, res); err != nil {
 		return err
 	}
@@ -333,7 +335,7 @@ func runClients(ctx context.Context, r Runner, c *api.Client, o *opts, res *resu
 	}
 	approles, aerr := vault.ListAppRoleMounts(ctx, c)
 	if aerr != nil {
-		r.warn("couldn't list auth methods, approle column unavailable: %v", aerr)
+		r.warn(i18n.T("couldn't list auth methods, approle column unavailable: %v", aerr))
 	}
 	kv := map[string]bool{}
 	ar := map[string]bool{}
@@ -363,12 +365,14 @@ func runClients(ctx context.Context, r Runner, c *api.Client, o *opts, res *resu
 
 // --- steps -------------------------------------------------------------------
 
-func (r Runner) step(format string, a ...interface{}) {
-	fmt.Fprintf(r.Stderr, "✓ "+format+"\n", a...)
+// step reports a completed step (already translated) on stderr.
+func (r Runner) step(msg string) {
+	fmt.Fprintln(r.Stderr, "✓ "+msg)
 }
 
-func (r Runner) warn(format string, a ...interface{}) {
-	fmt.Fprintf(r.Stderr, "! "+format+"\n", a...)
+// warn reports a non-fatal problem (already translated) on stderr.
+func (r Runner) warn(msg string) {
+	fmt.Fprintln(r.Stderr, "! "+msg)
 }
 
 func (r Runner) enable(ctx context.Context, c *api.Client, o *opts) error {
@@ -377,9 +381,9 @@ func (r Runner) enable(ctx context.Context, c *api.Client, o *opts) error {
 		return err
 	}
 	if created {
-		r.step("approle enabled at auth/%s (lease TTL %s)", o.p.AuthPath, o.p.MountTTL)
+		r.step(i18n.T("approle enabled at auth/%s (lease TTL %s)", o.p.AuthPath, o.p.MountTTL))
 	} else {
-		r.step("approle already enabled at auth/%s (lease TTL set to %s)", o.p.AuthPath, o.p.MountTTL)
+		r.step(i18n.T("approle already enabled at auth/%s (lease TTL set to %s)", o.p.AuthPath, o.p.MountTTL))
 	}
 	return nil
 }
@@ -389,11 +393,11 @@ func (r Runner) policy(ctx context.Context, c *api.Client, o *opts) error {
 	if o.policyFile != "" {
 		b, err := os.ReadFile(o.policyFile)
 		if err != nil {
-			return fmt.Errorf("reading --policy-file: %w", err)
+			return fmt.Errorf(i18n.T("reading --policy-file: %w"), err)
 		}
 		rules = string(b)
 		if strings.TrimSpace(rules) == "" {
-			return fmt.Errorf("--policy-file %s is empty", o.policyFile)
+			return fmt.Errorf(i18n.T("--policy-file %s is empty"), o.policyFile)
 		}
 	}
 	if o.print {
@@ -405,21 +409,21 @@ func (r Runner) policy(ctx context.Context, c *api.Client, o *opts) error {
 		return err
 	}
 	if existing != "" && !o.overwritePolicy {
-		r.step("policy %s already exists, kept as is (--overwrite-policy to replace it)", o.p.PolicyName)
+		r.step(i18n.T("policy %s already exists, kept as is (--overwrite-policy to replace it)", o.p.PolicyName))
 		return nil
 	}
 	if err := vault.WritePolicy(ctx, c, o.p.PolicyName, rules); err != nil {
 		return err
 	}
-	src := "default ESO template"
+	src := i18n.T("default ESO template")
 	if o.policyFile != "" {
 		src = o.policyFile
 	}
-	verb := "created"
 	if existing != "" {
-		verb = "replaced"
+		r.step(i18n.T("policy %s replaced from %s", o.p.PolicyName, src))
+	} else {
+		r.step(i18n.T("policy %s created from %s", o.p.PolicyName, src))
 	}
-	r.step("policy %s %s from %s", o.p.PolicyName, verb, src)
 	return nil
 }
 
@@ -434,7 +438,7 @@ func (r Runner) newSecretID(ctx context.Context, c *api.Client, o *opts, res *re
 		return err
 	}
 	res.SecretID, res.SecretIDAccessor, res.SecretIDTTL = sid.SecretID, sid.Accessor, sid.TTL
-	r.step("new secret-id generated (ttl %s)", fmtTTL(sid.TTL))
+	r.step(i18n.T("new secret-id generated (ttl %s)", fmtTTL(sid.TTL)))
 	return nil
 }
 
@@ -445,13 +449,13 @@ func (r Runner) testLogin(ctx context.Context, c *api.Client, o *opts, res *resu
 func (r Runner) testLoginWith(ctx context.Context, c *api.Client, o *opts, res *result, roleID, secretID string) error {
 	l, err := vault.TestAppRoleLogin(ctx, c, o.p.AuthPath, roleID, secretID)
 	if err != nil {
-		return fmt.Errorf("test login: %w", err)
+		return fmt.Errorf(i18n.T("test login: %w"), err)
 	}
 	res.Login = &loginInfo{OK: true, Policies: l.Policies, TTL: l.LeaseDuration, Accessor: l.Accessor, Revoked: l.Revoked}
 	if l.Revoked {
-		r.step("test login OK (policies %s, ttl %s); test token revoked", strings.Join(l.Policies, ", "), fmtTTL(l.LeaseDuration))
+		r.step(i18n.T("test login OK (policies %s, ttl %s); test token revoked", strings.Join(l.Policies, ", "), fmtTTL(l.LeaseDuration)))
 	} else {
-		r.warn("test login OK, but the test token (accessor %s) could not be revoked: %v", l.Accessor, l.RevokeErr)
+		r.warn(i18n.T("test login OK, but the test token (accessor %s) could not be revoked: %v", l.Accessor, l.RevokeErr))
 	}
 	return nil
 }
@@ -466,13 +470,13 @@ func (r Runner) save(ctx context.Context, c *api.Client, o *opts, res *result) e
 	}
 	mount, path, ok := vault.SplitKVPath(mounts, o.saveTo)
 	if !ok {
-		return fmt.Errorf("--save-to %q: expected <kv-v2-mount>/<path> on an existing KV v2 engine", o.saveTo)
+		return fmt.Errorf(i18n.T("--save-to %q: expected <kv-v2-mount>/<path> on an existing KV v2 engine"), o.saveTo)
 	}
 	if err := vault.SaveAppRoleCredentials(ctx, c, mount, path, res.RoleID, res.SecretID); err != nil {
 		return err
 	}
 	res.SavedTo = mount + "/" + path
-	r.step("credentials saved to %s (%s, %s)", res.SavedTo, vault.AppRoleKVKeyRoleID, vault.AppRoleKVKeySecretID)
+	r.step(i18n.T("credentials saved to %s (%s, %s)", res.SavedTo, vault.AppRoleKVKeyRoleID, vault.AppRoleKVKeySecretID))
 	return nil
 }
 
@@ -543,7 +547,7 @@ func (r Runner) print(o *opts, res *result) {
 	if l := res.Login; l != nil {
 		status := "OK"
 		if !l.Revoked {
-			status += " (test token NOT revoked)"
+			status += " " + i18n.T("(test token NOT revoked)")
 		}
 		line("login", status)
 		line("login_policies", strings.Join(l.Policies, ", "))
@@ -554,7 +558,7 @@ func (r Runner) print(o *opts, res *result) {
 
 func fmtTTL(seconds int) string {
 	if seconds <= 0 {
-		return "no expiry"
+		return i18n.T("no expiry")
 	}
 	d := time.Duration(seconds) * time.Second
 	if d%(24*time.Hour) == 0 {

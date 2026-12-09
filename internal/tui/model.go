@@ -11,7 +11,9 @@ import (
 	"github.com/charmbracelet/bubbles/list"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 	vaultpkg "vault-tui/internal/vault"
 )
 
@@ -100,29 +102,35 @@ func New(client *api.Client, cfg vaultpkg.Config) Model {
 	delegate.SetSpacing(0)
 
 	mountList := list.New(nil, delegate, 0, 0)
-	mountList.Title = "Secret engines (KV)"
+	mountList.Title = i18n.T("Secret engines (KV)")
 	mountList.SetShowStatusBar(false)
 	mountList.SetShowHelp(false)
 	mountList.Filter = substringFilter
 
 	entryList := list.New(nil, delegate, 0, 0)
-	entryList.Title = "Secrets"
+	entryList.Title = i18n.T("Secrets")
 	entryList.SetShowStatusBar(false)
 	entryList.SetShowHelp(false)
 	entryList.Filter = substringFilter
 
 	versionList := list.New(nil, delegate, 0, 0)
-	versionList.Title = "Version history"
+	versionList.Title = i18n.T("Version history")
 	versionList.SetShowStatusBar(false)
 	versionList.SetShowHelp(false)
 	versionList.Filter = substringFilter
 
 	newNameInput := textinput.New()
-	newNameInput.Placeholder = "path/of/new-secret"
+	newNameInput.Placeholder = i18n.T("path/of/new-secret")
 	newNameInput.CharLimit = 512
 
 	renameInput := textinput.New()
 	renameInput.CharLimit = 512
+
+	filterPrompt := i18n.T("Filter: ")
+	for _, l := range []*list.Model{&mountList, &entryList, &versionList} {
+		l.FilterInput.Prompt = filterPrompt
+		l.SetStatusBarItemName(i18n.T("item"), i18n.T("items"))
+	}
 
 	return Model{
 		client:       client,
@@ -176,7 +184,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.mountList.SetItems(items)
 		if len(msg.mounts) == 0 {
-			m.status = "No KV secret engines found on this Vault server."
+			m.status = i18n.T("No KV secret engines found on this Vault server.")
 		}
 		return m, nil
 
@@ -233,7 +241,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		m.status = statusOKStyle.Render("Saved " + msg.path + " as a new version.")
+		m.status = statusOKStyle.Render(i18n.T("Saved %s as a new version.", msg.path))
 		m.screen = screenSecret
 		m.secretPath = msg.path
 		m.loadingSecret = true
@@ -246,7 +254,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		m.status = statusOKStyle.Render("Deleted " + msg.path + ".")
+		m.status = statusOKStyle.Render(i18n.T("Deleted %s.", msg.path))
 		m.screen = screenBrowse
 		m.loadingEntries = true
 		return m, loadEntriesCmd(m.client, m.currentMount, m.currentPath)
@@ -258,7 +266,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		m.status = statusOKStyle.Render("Renamed successfully.")
+		m.status = statusOKStyle.Render(i18n.T("Renamed successfully."))
 		m.screen = screenBrowse
 		m.loadingEntries = true
 		return m, loadEntriesCmd(m.client, m.currentMount, m.currentPath)
@@ -271,7 +279,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		m.status = statusOKStyle.Render("Created folder " + msg.path + "/.")
+		m.status = statusOKStyle.Render(i18n.T("Created folder %s/.", msg.path))
 		m.screen = screenBrowse
 		m.loadingEntries = true
 		return m, loadEntriesCmd(m.client, m.currentMount, m.currentPath)
@@ -285,15 +293,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.err = nil
 		if msg.exists {
-			verb := "Copy"
-			if msg.op.kind == "move" {
-				verb = "Move"
+			dst := msg.dstMount + "/" + msg.dstPath
+			switch {
+			case msg.op.kind == "move" && msg.op.isFolder:
+				m.confirmMessage = i18n.T("Move may overwrite secrets already inside that folder (any with matching names) at \"%s\"\n(creates a new version there — the old data isn't lost, just superseded). Continue?", dst)
+			case msg.op.kind == "move":
+				m.confirmMessage = i18n.T("Move may overwrite the existing secret at \"%s\"\n(creates a new version there — the old data isn't lost, just superseded). Continue?", dst)
+			case msg.op.isFolder:
+				m.confirmMessage = i18n.T("Copy may overwrite secrets already inside that folder (any with matching names) at \"%s\"\n(creates a new version there — the old data isn't lost, just superseded). Continue?", dst)
+			default:
+				m.confirmMessage = i18n.T("Copy may overwrite the existing secret at \"%s\"\n(creates a new version there — the old data isn't lost, just superseded). Continue?", dst)
 			}
-			target := "the existing secret"
-			if msg.op.isFolder {
-				target = "secrets already inside that folder (any with matching names)"
-			}
-			m.confirmMessage = verb + " may overwrite " + target + " at \"" + msg.dstMount + "/" + msg.dstPath + "\"\n(creates a new version there — the old data isn't lost, just superseded). Continue?"
 			m.confirmDanger = true
 			m.confirmAction = pasteCmd(m.client, msg.op, msg.dstMount, msg.dstPath)
 			m.confirmBack = screenBrowse
@@ -301,7 +311,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.screen = screenConfirm
 			return m, nil
 		}
-		m.status = statusWarnStyle.Render("Pasting...")
+		m.status = statusWarnStyle.Render(i18n.T("Pasting..."))
 		return m, pasteCmd(m.client, msg.op, msg.dstMount, msg.dstPath)
 
 	case pasteDoneMsg:
@@ -312,11 +322,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.err = nil
-		verb := "Copied"
+		done := i18n.T("Copied to %s.", msg.dstMount+"/"+msg.dstPath)
 		if msg.op.kind == "move" {
-			verb = "Moved"
+			done = i18n.T("Moved to %s.", msg.dstMount+"/"+msg.dstPath)
 		}
-		m.status = statusOKStyle.Render(verb + " to " + msg.dstMount + "/" + msg.dstPath + ".")
+		m.status = statusOKStyle.Render(done)
 		m.picker = nil
 		m.screen = screenBrowse
 		m.loadingEntries = true
@@ -451,12 +461,18 @@ func (m Model) View() string {
 
 	var footer string
 	if m.err != nil {
-		footer = statusErrStyle.Render("Error: " + m.err.Error())
+		footer = statusErrStyle.Render(i18n.T("Error: %s", m.err.Error()))
 	} else if m.status != "" {
 		footer = m.status
 	}
 
-	return body + "\n" + footer
+	out := body + "\n" + footer
+	if m.width > 0 {
+		// Wrap lines wider than the terminal (long help bars, especially
+		// in Spanish) instead of letting the terminal cut them off.
+		out = lipgloss.NewStyle().Width(m.width).Render(out)
+	}
+	return out
 }
 
 // listSize computes the (width, height) budget available for a list.Model,
@@ -475,7 +491,7 @@ func (m Model) listSize() (int, int) {
 
 func (m Model) breadcrumb() string {
 	if m.currentMount == "" {
-		return breadcrumbStyle.Render("mounts")
+		return breadcrumbStyle.Render(i18n.T("mounts"))
 	}
 	parts := []string{m.currentMount}
 	if m.currentPath != "" {

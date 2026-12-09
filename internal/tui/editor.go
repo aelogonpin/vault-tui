@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"vault-tui/internal/i18n"
 	vaultpkg "vault-tui/internal/vault"
 )
 
@@ -38,8 +39,8 @@ func newKVInput(placeholder string, width int) textinput.Model {
 
 func newKVRow() kvRow {
 	return kvRow{
-		key: newKVInput("key", keyFieldWidth),
-		val: newKVInput(`text or JSON…`, valueFieldWidth),
+		key: newKVInput(i18n.T("key"), keyFieldWidth),
+		val: newKVInput(i18n.T("text or JSON…"), valueFieldWidth),
 	}
 }
 
@@ -123,7 +124,7 @@ func (k valueKind) tag() string {
 	case kindJSONArray:
 		return "json·array"
 	default:
-		return "text"
+		return i18n.T("text")
 	}
 }
 
@@ -205,7 +206,7 @@ func (m Model) updateEditor(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "ctrl+s":
 		data := m.editor.toData()
 		if len(data) == 0 {
-			m.status = statusWarnStyle.Render("Add at least one key/value pair before saving.")
+			m.status = statusWarnStyle.Render(i18n.T("Add at least one key/value pair before saving."))
 			return m, nil
 		}
 		m.status = ""
@@ -272,7 +273,7 @@ func padTo(s string, width int) string {
 func (m Model) viewEditor() string {
 	title := titleStyle.Render(" vault-tui ") + "  " + breadcrumbStyle.Render(m.editor.targetPath)
 
-	header := "  " + columnHeaderStyle.Render(padTo("KEY", keyFieldWidth)) + "  " + columnHeaderStyle.Render("VALUE")
+	header := "  " + columnHeaderStyle.Render(padTo(i18n.T("KEY"), keyFieldWidth)) + "  " + columnHeaderStyle.Render(i18n.T("VALUE"))
 
 	var b strings.Builder
 	b.WriteString(header + "\n")
@@ -285,7 +286,7 @@ func (m Model) viewEditor() string {
 		b.WriteString(marker + row.key.View() + "  " + row.val.View() + "  " + tag + "\n")
 	}
 
-	hint := helpStyle.Render(`value: plain text or JSON (42, true, null, {"a":1}, ["x"]) — wrap in "quotes" to force text`)
-	help := helpStyle.Render("tab/shift+tab move • ↑/↓ row • ctrl+n add row • ctrl+x remove row • ctrl+s save • esc cancel")
+	hint := helpStyle.Render(i18n.T(`value: plain text or JSON (42, true, null, {"a":1}, ["x"]) — wrap in "quotes" to force text`))
+	help := helpStyle.Render(i18n.T("tab/shift+tab move • ↑/↓ row • ctrl+n add row • ctrl+x remove row • ctrl+s save • esc cancel"))
 	return lipgloss.JoinVertical(lipgloss.Left, title, boxStyle.Render(strings.TrimRight(b.String(), "\n")), hint, help)
 }

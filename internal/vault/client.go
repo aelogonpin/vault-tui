@@ -2,12 +2,14 @@ package vault
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/hashicorp/vault/api"
+	"vault-tui/internal/i18n"
 )
 
 // tokenFile mirrors the path the official `vault` CLI uses, so a token
@@ -51,21 +53,21 @@ func writeCachedToken(token string) error {
 func NewClient(cfg Config) (*api.Client, error) {
 	apiCfg := api.DefaultConfig()
 	if err := apiCfg.ReadEnvironment(); err != nil {
-		return nil, fmt.Errorf("reading Vault env config: %w", err)
+		return nil, fmt.Errorf(i18n.T("reading Vault env config: %w"), err)
 	}
 
 	client, err := api.NewClient(apiCfg)
 	if err != nil {
-		return nil, fmt.Errorf("creating Vault client: %w", err)
+		return nil, fmt.Errorf(i18n.T("creating Vault client: %w"), err)
 	}
 
 	if cfg.Addr != "" {
 		if err := client.SetAddress(cfg.Addr); err != nil {
-			return nil, fmt.Errorf("setting Vault address: %w", err)
+			return nil, fmt.Errorf(i18n.T("setting Vault address: %w"), err)
 		}
 	}
 	if client.Address() == "" {
-		return nil, fmt.Errorf("no Vault address configured (set VAULT_ADDR or pass --addr)")
+		return nil, errors.New(i18n.T("no Vault address configured (set VAULT_ADDR or pass --addr)"))
 	}
 
 	if cfg.Namespace != "" {
@@ -85,7 +87,7 @@ func EnsureAuthenticated(ctx context.Context, client *api.Client, cfg Config) er
 	if cfg.AuthMethod == "token" && cfg.Token != "" {
 		client.SetToken(cfg.Token)
 		if _, err := client.Auth().Token().LookupSelfWithContext(ctx); err != nil {
-			return fmt.Errorf("token login failed: %w", err)
+			return fmt.Errorf(i18n.T("token login failed: %w"), err)
 		}
 		_ = writeCachedToken(cfg.Token) // non-fatal if caching fails
 		return nil
@@ -120,12 +122,12 @@ func login(ctx context.Context, client *api.Client, cfg Config) (string, error) 
 	case "", "oidc":
 		token, err := OIDCLogin(ctx, client, cfg)
 		if err != nil {
-			return "", fmt.Errorf("OIDC login failed: %w", err)
+			return "", fmt.Errorf(i18n.T("OIDC login failed: %w"), err)
 		}
 		return token, nil
 
 	case "token":
-		return "", fmt.Errorf("--auth-method=token requires --token (or VAULT_TOKEN) to be set")
+		return "", errors.New(i18n.T("--auth-method=token requires --token (or VAULT_TOKEN) to be set"))
 
 	case "userpass":
 		mount := cfg.UserpassMount
@@ -142,7 +144,7 @@ func login(ctx context.Context, client *api.Client, cfg Config) (string, error) 
 		return passwordLogin(ctx, client, mount, cfg, "LDAP")
 
 	default:
-		return "", fmt.Errorf("unknown --auth-method %q (want oidc, token, userpass, or ldap)", cfg.AuthMethod)
+		return "", fmt.Errorf(i18n.T("unknown --auth-method %q (want oidc, token, userpass, or ldap)"), cfg.AuthMethod)
 	}
 }
 
@@ -152,25 +154,25 @@ func login(ctx context.Context, client *api.Client, cfg Config) (string, error) 
 func passwordLogin(ctx context.Context, client *api.Client, mount string, cfg Config, label string) (string, error) {
 	username := cfg.Username
 	if username == "" {
-		u, err := promptString(fmt.Sprintf("%s username: ", label))
+		u, err := promptString(i18n.T("%s username: ", label))
 		if err != nil {
-			return "", fmt.Errorf("reading username: %w", err)
+			return "", fmt.Errorf(i18n.T("reading username: %w"), err)
 		}
 		username = u
 	}
 
 	password := cfg.Password
 	if password == "" {
-		p, err := promptPassword(fmt.Sprintf("%s password: ", label))
+		p, err := promptPassword(i18n.T("%s password: ", label))
 		if err != nil {
-			return "", fmt.Errorf("reading password: %w", err)
+			return "", fmt.Errorf(i18n.T("reading password: %w"), err)
 		}
 		password = p
 	}
 
 	token, err := PasswordLogin(ctx, client, mount, username, password)
 	if err != nil {
-		return "", fmt.Errorf("%s login failed: %w", label, err)
+		return "", fmt.Errorf(i18n.T("%s login failed: %w"), label, err)
 	}
 	return token, nil
 }

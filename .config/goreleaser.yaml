@@ -35,6 +35,7 @@ archives:
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     files:
       - README.md
+      - README.en.md
       - LICENSE
       - src: docs/GUIA_USO.md
         strip_parent: true

@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"vault-tui/internal/cli"
+	"vault-tui/internal/i18n"
 	"vault-tui/internal/tui"
 	"vault-tui/internal/vault"
 )
@@ -43,38 +44,41 @@ func versionString() string {
 }
 
 func main() {
-	if len(os.Args) > 1 {
+	// Pick the language before anything builds help text or messages.
+	i18n.Set(i18n.Detect(i18n.LangFromArgs(os.Args[1:])))
+
+	if args := i18n.StripLeadingLang(os.Args[1:]); len(args) > 0 {
 		r := cli.Runner{Stdout: os.Stdout, Stderr: os.Stderr}
-		switch os.Args[1] {
+		switch args[0] {
 		case "approle":
-			os.Exit(r.AppRole(os.Args[2:]))
+			os.Exit(r.AppRole(args[1:]))
 		case "kv":
-			os.Exit(r.KV(os.Args[2:]))
+			os.Exit(r.KV(args[1:]))
 		}
 	}
 
 	var cfg vault.Config
 	cli.RegisterConnFlags(flag.CommandLine, &cfg)
-	debugLog := flag.String("debug-log", os.Getenv("VAULT_TUI_DEBUG_LOG"), "write debug logs to this file (env VAULT_TUI_DEBUG_LOG); the TUI occupies the terminal so this is the only way to see log output while it runs")
-	showVersion := flag.Bool("version", false, "print version and author, then exit")
+	debugLog := flag.String("debug-log", os.Getenv("VAULT_TUI_DEBUG_LOG"), i18n.T("write debug logs to this file (env VAULT_TUI_DEBUG_LOG); the TUI occupies the terminal so this is the only way to see log output while it runs"))
+	showVersion := flag.Bool("version", false, i18n.T("print version and author, then exit"))
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, `Usage:
+		fmt.Fprint(os.Stderr, i18n.T(`Usage:
   vault-tui [flags]                 interactive TUI
   vault-tui kv <command> ...        secret operations without the TUI (vault-tui kv -h)
   vault-tui approle <command> ...   AppRole/ESO setup without the TUI (vault-tui approle -h)
 
 Flags:
-`)
-		flag.PrintDefaults()
+`))
+		cli.PrintFlags(flag.CommandLine, os.Stderr)
 	}
 	flag.Parse()
 	cli.ApplySecretEnv(&cfg)
 
 	if *showVersion {
-		fmt.Printf("vault-tui %s\nby %s\n%s\n", versionString(), author, repoURL)
+		fmt.Printf("vault-tui %s\n%s\n%s\n", versionString(), i18n.T("by %s", author), repoURL)
 		return
 	}
-	tui.SetAbout(fmt.Sprintf("vault-tui %s · by %s · %s", versionString(), author, repoURL))
+	tui.SetAbout(fmt.Sprintf("vault-tui %s · %s · %s", versionString(), i18n.T("by %s", author), repoURL))
 
 	if err := run(cfg, *debugLog); err != nil {
 		fmt.Fprintln(os.Stderr, "vault-tui:", err)
@@ -86,7 +90,7 @@ func run(cfg vault.Config, debugLog string) error {
 	if debugLog != "" {
 		f, err := tea.LogToFile(debugLog, "vault-tui")
 		if err != nil {
-			return fmt.Errorf("opening debug log: %w", err)
+			return fmt.Errorf(i18n.T("opening debug log: %w"), err)
 		}
 		defer f.Close()
 		log.Printf("--- vault-tui starting, addr=%s ---", cfg.Addr)
@@ -104,11 +108,11 @@ func run(cfg vault.Config, debugLog string) error {
 	}
 
 	ctx := context.Background()
-	fmt.Println("Authenticating against", client.Address())
+	fmt.Println(i18n.T("Authenticating against %s", client.Address()))
 	if err := vault.EnsureAuthenticated(ctx, client, cfg); err != nil {
 		return err
 	}
-	fmt.Println("Authenticated. Launching...")
+	fmt.Println(i18n.T("Authenticated. Launching..."))
 
 	p := tea.NewProgram(tui.New(client, cfg), tea.WithAltScreen())
 	_, err = p.Run()
