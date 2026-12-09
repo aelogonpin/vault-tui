@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/aelogonpin/vault-tui/compare/v1.5.2...v1.6.0) (2026-12-09)
+
+
+### Features
+
+* Spanish translation of the TUI and CLI ([9a99dd3](https://github.com/aelogonpin/vault-tui/commit/9a99dd3043a66b6af401f0ab9245e5dc3d43e4ca))
+* Spanish translation of the TUI and CLI ([1ca4159](https://github.com/aelogonpin/vault-tui/commit/1ca4159f57f69fae2b29151d4c3ac4afa489b43f))
+
 ## [1.5.2](https://github.com/aelogonpin/vault-tui/compare/v1.5.1...v1.5.2) (2026-12-08)
 
 
