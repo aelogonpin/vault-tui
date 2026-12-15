@@ -7,7 +7,7 @@ require (
 	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/hashicorp/vault/api v1.23.0
-	golang.org/x/term v0.48.0
+	golang.org/x/term v0.49.0
 )
 
 require (
@@ -46,7 +46,7 @@ require (
 	github.com/sahilm/fuzzy v0.1.1 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.12.0 // indirect
 )
